@@ -239,9 +239,16 @@ mod tests {
         // Runs against the real fortnite.mp4 from item 75's test if it's
         // present on this machine; skips cleanly otherwise rather than
         // failing CI on other machines that don't have that local file.
-        let path = std::path::Path::new("/Users/sidmehta/Downloads/fortnite.mp4");
+        // Point DAWSONS_TEST_MP4 at the local fortnite.mp4 test video to run
+        // this (e.g. DAWSONS_TEST_MP4=~/Downloads/fortnite.mp4 cargo test);
+        // no personal paths are hard-coded in the repo.
+        let Some(path) = std::env::var_os("DAWSONS_TEST_MP4").map(std::path::PathBuf::from) else {
+            eprintln!("skipping: DAWSONS_TEST_MP4 not set");
+            return;
+        };
+        let path = path.as_path();
         if !path.exists() {
-            eprintln!("skipping: fortnite.mp4 not present on this machine");
+            eprintln!("skipping: DAWSONS_TEST_MP4 file not present on this machine");
             return;
         }
         let decoded = decode_file(path)
