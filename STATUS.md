@@ -1,5 +1,26 @@
 # Status
 
+## Security pass — 19 Dec 2026 (AEST)
+Branch `security/hardening-2026-12` (local commits, not pushed yet).
+
+**Done**
+- **AI sidecar locked down.** Before, its HTTP API on 127.0.0.1 had no authentication: any program on the Mac, or any web page via DNS rebinding, could start jobs, make it read files through `/analyze` `/classify` `/pitch`, or shut it down. Now:
+  - the app makes a fresh random token every time it starts (or restarts) the sidecar (`apps/desktop/src-tauri/src/sidecar/auth.rs`), passes it in `DAWSONS_SIDECAR_TOKEN` (environment, not the command line), and sends `Authorization: Bearer` on every request; the sidecar checks it on every route with a constant-time compare (`services/ai-sidecar/app/security.py`). No token configured = it invents one, never open.
+  - only `Host: 127.0.0.1`/`localhost` accepted (blocks DNS rebinding); `/docs`, `/redoc`, `/openapi.json` off; still binds 127.0.0.1 only.
+  - file inputs must be real audio/video files (wav, mp3, flac, m4a, ogg, aif(f), aac, opus, mp4, mov, m4v, webm) under the home folder, temp folder, `/Volumes` or the work dir, symlinks resolved. Extra folders: `DAWSONS_ALLOWED_ROOTS`.
+- **Desktop app CSP.** `tauri.conf.json` had `"csp": null`. Now a real policy (scripts only from the app, network only to Tauri IPC, frames only youtube-nocookie.com, no plugins/forms/framing) plus a looser `devCsp` for Vite. The unused `shell:default` capability is removed (the frontend never used the shell plugin).
+- **zod** upgraded to ^4.6.7 (npm audit high). It isn't imported anywhere, so no code change. `npm audit --omit=dev`: 0.
+- **Personal paths removed** from source and this file (`/Users/<name>/...` → `~/...`). The two fortnite.mp4 tests now read `DAWSONS_TEST_MP4` (run with `DAWSONS_TEST_MP4=~/Downloads/fortnite.mp4 cargo test`).
+- **mydawsons.com robots.txt** now refuses AI training/answer crawlers and scrapers (GPTBot, ClaudeBot, PerplexityBot, CCBot, Google-Extended, Applebot-Extended, Bytespider, Amazonbot, ...). Search engines still allowed. Reverses the earlier "AI crawlers allowed" SEO choice, per the owner's instruction. The Pages workflow publishes only `website/` (checked).
+- **GitHub:** Dependabot alerts and security updates on. Secret scan of every commit: no API keys/private keys. No GPS-tagged photos.
+- **Tested:** sidecar pytest 62 passed, 1 skipped (new `tests/test_security.py` included); `cargo test` 92 passed; `cargo clippy --all-targets -D warnings` and `cargo fmt --check` clean; `npm run build` (tsc + vite) passes; started the real sidecar: no token 401, wrong token 401, right token 200, foreign Host 400, `/etc/passwd` refused, token never logged; built frontend loaded under the new CSP in headless Chrome with no violations.
+
+**Still for the owner**
+- Launch the desktop app once (`npm run tauri dev`) and do a real analyse / smart upload / generate / hum-to-instrument to confirm the token handshake and CSP in the GUI (not possible headless here). Rebuild the frozen sidecar (`scripts/build_sidecar.sh`) before the next packaged build — an old frozen sidecar + new app still works (it ignores the token), but only the new one enforces it.
+- Dev-only npm advisories remain (vite ≤6.4.5 dev server, esbuild, source-map-js, semver): they affect `npm run dev`, not the shipped app. Upgrade vite to 8.x + @vitejs/plugin-react when convenient (major bump, needs a test run).
+- mydawsons.com: `robots.txt` is advisory; Cloudflare's free "Block AI bots" is the real lock if wanted. `llms.txt`/`llms-full.txt` are still published. The website has no CSP yet (the web studio streams samples from several CDNs and imports user URLs, so it needs its own careful policy + testing).
+- The old absolute paths remain in git history (public repo); they only reveal the macOS user name.
+
 ## Status review — 26 Oct 2026 (Sydney)
 - Git: branch `main`, tip `56c2789 Merge pull request #15 from Astryks/feat/organic-seo-llm-visibility`; working tree clean and pushed after this review.
 - Committed today: removal of services/ai-sidecar/dist/dawsons-sidecar/README.md (build artefact). Open: ACE-Step real generation pending confirmation; iOS Simulator runtime never installed (compile-only verification); 'queued, not yet integrated' models list.
