@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 
-use super::client;
+use super::{auth, client};
 
 #[derive(Debug, Deserialize)]
 struct ReadyMessage {
@@ -115,6 +115,9 @@ fn spawn_child(app: &AppHandle) -> Result<(Child, u16), String> {
             c
         }
     };
+
+    // Fresh secret for every launch (and every restart); see auth.rs.
+    command.env(auth::TOKEN_ENV, auth::rotate());
 
     let mut child = command
         .stdout(Stdio::piped())
