@@ -16,6 +16,7 @@ from app.config import detect_device
 from app.jobs import manager
 from app.jobs.models import JobRecord, JobStatus
 from app.pipeline.classify import classify_clip
+from app.security import validate_input_file
 from app.storage.paths import classify_dir
 
 router = APIRouter()
@@ -40,9 +41,8 @@ def _run_job(job_id: str, input_path: Path) -> None:
 
 @router.post("/classify", response_model=ClassifyResponse, status_code=202)
 def start_classify(req: ClassifyRequest) -> ClassifyResponse:
-    input_path = Path(req.file_path)
-    if not input_path.exists():
-        raise HTTPException(status_code=400, detail=f"file not found: {req.file_path}")
+    # Existing regular audio/video file under an allowed folder only.
+    input_path = validate_input_file(req.file_path)
 
     job_id = str(uuid.uuid4())
     manager.create(job_id)

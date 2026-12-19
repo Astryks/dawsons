@@ -3,13 +3,12 @@ import time
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 
 from app.api import routes_generate
 from app.jobs.models import JobStatus
-from app.main import app
+from tests.conftest import authed_client
 
-client = TestClient(app)
+client = authed_client()
 
 
 def test_generate_rejects_an_empty_prompt():

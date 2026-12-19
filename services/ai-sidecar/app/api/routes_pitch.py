@@ -16,6 +16,7 @@ from app.config import detect_device
 from app.jobs import manager
 from app.jobs.models import JobRecord, JobStatus
 from app.pipeline.pitch_crepe import detect_notes
+from app.security import validate_input_file
 
 router = APIRouter()
 
@@ -39,9 +40,8 @@ def _run_job(job_id: str, input_path: Path) -> None:
 
 @router.post("/pitch", response_model=PitchResponse, status_code=202)
 def start_pitch(req: PitchRequest) -> PitchResponse:
-    input_path = Path(req.file_path)
-    if not input_path.exists():
-        raise HTTPException(status_code=400, detail=f"file not found: {req.file_path}")
+    # Existing regular audio/video file under an allowed folder only.
+    input_path = validate_input_file(req.file_path)
 
     job_id = str(uuid.uuid4())
     manager.create(job_id)

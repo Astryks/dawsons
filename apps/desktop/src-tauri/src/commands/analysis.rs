@@ -48,11 +48,10 @@ pub(crate) fn sidecar_port(state: &State<AppState>) -> Result<u16, String> {
     }
 }
 
+/// Sidecar client that sends the per-launch bearer token (see
+/// sidecar/auth.rs); the sidecar rejects requests without it.
 pub(crate) fn http_client() -> Result<reqwest::blocking::Client, String> {
-    reqwest::blocking::Client::builder()
-        .timeout(Duration::from_secs(10))
-        .build()
-        .map_err(|e| format!("failed to build HTTP client: {e}"))
+    crate::sidecar::client::authed_client(Duration::from_secs(10))
 }
 
 #[tauri::command]

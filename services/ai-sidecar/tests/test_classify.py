@@ -3,13 +3,12 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
-from fastapi.testclient import TestClient
 
 from app.jobs.models import JobStatus
-from app.main import app
 from app.pipeline import classify
+from tests.conftest import authed_client
 
-client = TestClient(app)
+client = authed_client()
 FIXTURE = Path(__file__).parent / "fixtures" / "tiny-tone.wav"
 
 

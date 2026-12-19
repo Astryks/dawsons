@@ -1,8 +1,7 @@
-from fastapi.testclient import TestClient
 
-from app.main import app
+from tests.conftest import authed_client
 
-client = TestClient(app)
+client = authed_client()
 
 
 def test_health_ok():

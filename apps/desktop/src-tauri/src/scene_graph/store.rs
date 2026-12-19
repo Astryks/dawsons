@@ -316,7 +316,7 @@ mod tests {
                     "name": "fortnite",
                     "type": "audio",
                     "instrument": "other",
-                    "audioFilePath": "/Users/sidmehta/Downloads/fortnite.mp4",
+                    "audioFilePath": "/Users/example/Downloads/fortnite.mp4",
                     "source": "user",
                 }]
             }
@@ -345,6 +345,6 @@ mod tests {
             .as_str()
             .expect("track missing audioFilePath");
         assert_eq!(name, "fortnite");
-        assert_eq!(path, "/Users/sidmehta/Downloads/fortnite.mp4");
+        assert_eq!(path, "/Users/example/Downloads/fortnite.mp4");
     }
 }
