@@ -121,7 +121,7 @@ function renderSpotlights() {
     .join("");
   el.querySelectorAll("button[data-song]").forEach((btn) => {
     btn.onclick = () => {
-      window.location.href = `index.html?song=${encodeURIComponent(btn.dataset.song)}`;
+      window.location.href = `classic.html?song=${encodeURIComponent(btn.dataset.song)}`;
     };
   });
 }

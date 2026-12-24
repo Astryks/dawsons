@@ -1,5 +1,18 @@
 # Status
 
+## Song maker rebuild — 25 Dec 2026 (branch `feat/song-maker-home`, NOT live yet)
+Asked: "refer to suno and rebuild dawson from scratch like that".
+
+- **New homepage** (`website/index.html`, `css/maker.css`, `js/maker/`): Create panel (Simple / Custom), song library with likes and search, song details, bottom player. Original layout and branding; the create-and-library pattern follows Suno.
+- **Composer** (`js/maker/composer.js`): rule-based, no AI model. 15 genres, real song form, repeating melody hooks, two versions per Create. Humming or uploading a clip builds the chorus from that melody with chords fitted to it.
+- **Per song:** remix, extend, cover in another style, reuse prompt, rename, delete, WAV download, per-instrument stems, "Sing over it" (mic take mixed onto the track). Library is IndexedDB, this browser only.
+- **No generated singing.** Lyrics are displayed for the user to sing. AI vocals would need a model such as ACE-Step, which the browser cannot run; the desktop sidecar is deliberately locked to the desktop app and was not opened up.
+- **Old DAW** is unchanged apart from two lines, now at `website/classic.html`. `?song=` / `?state=` links redirect there.
+- **Bug fixed (also affected the old DAW's sampled instruments):** smplr only starts notes due within 200 ms and queues the rest on a timer that offline rendering outruns, so notes after the first fraction of a second were silent. Pass `Scheduler(ctx, {lookaheadMs})` covering the whole render.
+- **Checked:** composer across all genres (node); in the browser, create, play, humming, remix/extend/cover, stems, download, sing-over (stand-in mic), like, delete, reload, mobile width. Not checked: a real microphone, Safari, Firefox, and how the music sounds to a person.
+- **To publish:** merge the branch into `main` (deploys mydawsons.com). Other SEO pages still describe the old DAW and may want updating.
+- `origin/cursor/fun-daw-redesign-cf72` is a separate, unmerged homepage redesign; merging both would conflict.
+
 ## Security pass — 19 Dec 2026 (AEST)
 Branch `security/hardening-2026-12` (local commits, not pushed yet).
 

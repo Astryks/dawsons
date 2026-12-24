@@ -25,7 +25,7 @@
 // into the existing Track/buffer model with zero changes needed
 // anywhere else (timeline, waveform, export, mixer all just see a
 // buffer, same as any other track).
-import { SplendidGrandPiano, ElectricPiano, Soundfont, Versilian, renderOffline } from "./vendor/smplr-1.1.0.mjs";
+import { SplendidGrandPiano, ElectricPiano, Soundfont, Versilian, Scheduler, renderOffline } from "./vendor/smplr-1.1.0.mjs";
 import { paletteFor } from "./pattern-editor.js";
 
 // Only families with a real, credible sampled match are listed here —
@@ -94,11 +94,13 @@ export function hasSample(family) {
 async function createSampledInstrument(ctx, family) {
   const def = FAMILY_SAMPLE_MAP[family];
   if (!def) return null;
+  // Without a long lookahead, offline renders drop every note after the first 200ms.
+  const opts = { destination: ctx.destination, scheduler: Scheduler(ctx, { lookaheadMs: (ctx.length / ctx.sampleRate + 1) * 1000 }) };
   let inst;
-  if (def.type === "piano") inst = SplendidGrandPiano(ctx, { destination: ctx.destination, decayTime: 0.6 });
-  else if (def.type === "epiano") inst = ElectricPiano(ctx, { destination: ctx.destination, instrument: def.instrument });
-  else if (def.type === "versilian") inst = Versilian(ctx, { destination: ctx.destination, instrument: def.instrument });
-  else inst = Soundfont(ctx, { destination: ctx.destination, kit: "FluidR3_GM", instrument: def.instrument });
+  if (def.type === "piano") inst = SplendidGrandPiano(ctx, { ...opts, decayTime: 0.6 });
+  else if (def.type === "epiano") inst = ElectricPiano(ctx, { ...opts, instrument: def.instrument });
+  else if (def.type === "versilian") inst = Versilian(ctx, { ...opts, instrument: def.instrument });
+  else inst = Soundfont(ctx, { ...opts, kit: "FluidR3_GM", instrument: def.instrument });
   await (inst.ready || inst.load);
   return inst;
 }
