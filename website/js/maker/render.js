@@ -39,7 +39,7 @@ const withTimeout = (promise, ms) =>
 // smplr only starts notes due within its lookahead and queues the rest on a
 // wall-clock timer, which offline rendering outruns. Looking ahead past the
 // end of the song makes every note start immediately.
-async function loadInstrument(ctx, name, destination) {
+export async function loadInstrument(ctx, name, destination) {
   const opts = { destination, scheduler: Scheduler(ctx, { lookaheadMs: (ctx.length / ctx.sampleRate + 1) * 1000 }) };
   let inst;
   if (name === "piano") inst = SplendidGrandPiano(ctx, { ...opts, decayTime: 0.6 });

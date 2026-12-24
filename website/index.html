@@ -3,25 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dawsons — make a song in your browser | MyDawsons</title>
-  <meta name="description" content="Describe a song and get two versions with drums, bass, chords and a melody hook. Hum an idea, sing over it, remix, extend, cover and download. Free, in your browser." />
+  <title>Dawsons — sing, drag sounds and make a song | MyDawsons</title>
+  <meta name="description" content="A simple music studio for everyone. Sing and hear yourself as any instrument, drag sounds onto tracks, flip and pitch them, and save your song. Free, in your browser." />
   <link rel="canonical" href="https://mydawsons.com/" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://mydawsons.com/" />
   <meta property="og:title" content="MyDawsons — free AI-native DAW" />
-  <meta property="og:description" content="Describe a song and get two versions with drums, bass, chords and a melody hook. Hum an idea, sing over it, remix, extend, cover and download. Free, in your browser." />
+  <meta property="og:description" content="A simple music studio for everyone. Sing and hear yourself as any instrument, drag sounds onto tracks, flip and pitch them, and save your song. Free, in your browser." />
   <meta property="og:image" content="https://mydawsons.com/app/icon-512.png" />
   <meta property="og:site_name" content="MyDawsons" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="MyDawsons — free AI-native DAW" />
-  <meta name="twitter:description" content="Describe a song and get two versions with drums, bass, chords and a melody hook. Hum an idea, sing over it, remix, extend, cover and download. Free, in your browser." />
+  <meta name="twitter:description" content="A simple music studio for everyone. Sing and hear yourself as any instrument, drag sounds onto tracks, flip and pitch them, and save your song. Free, in your browser." />
   <meta name="twitter:image" content="https://mydawsons.com/app/icon-512.png" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="apple-touch-icon" href="favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/maker.css" />
+  <link rel="stylesheet" href="css/kid.css" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -32,7 +32,7 @@
     "applicationCategory": "MultimediaApplication",
     "operatingSystem": "Web browser",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-    "description": "Describe a song and get two versions with drums, bass, chords and a melody hook. Hum an idea, sing over it, remix, extend, cover and download. Free, in your browser.",
+    "description": "A simple music studio for everyone. Sing and hear yourself as any instrument, drag sounds onto tracks, flip and pitch them, and save your song. Free, in your browser.",
     "isAccessibleForFree": true
   }
   </script>
@@ -42,93 +42,102 @@
   </script>
 </head>
 <body>
-  <div class="app">
-    <nav class="nav" aria-label="Main">
-      <div class="brand">Dawsons</div>
-      <button type="button" class="is-active" data-view="all">Create</button>
-      <button type="button" data-view="liked">♥ Liked</button>
-      <a href="studio/">Studio</a>
-      <a href="classic.html">Classic DAW</a>
-      <a href="discover.html">Discover genres</a>
-      <a href="voice-to-instrument.html">Voice tools</a>
-      <span class="spacer"></span>
-      <a href="https://github.com/Astryks/dawsons/releases/download/v0.1.0/Dawsons_0.1.0_aarch64.dmg">Mac app ↓</a>
-      <small>Songs stay in this browser.</small>
-    </nav>
+  <header class="top">
+    <span class="logo">Dawsons</span>
+    <button type="button" id="play"><span aria-hidden="true">▶</span>Play</button>
+    <button type="button" id="stop">⏹ Start over</button>
+    <span id="time">0:00 / 0:00</span>
+    <button type="button" id="undo">↩ Undo</button>
+    <button type="button" id="redo">↪ Redo</button>
+    <button type="button" id="new">📄 New</button>
+    <button type="button" id="export">⬇ Save my song</button>
+    <span class="grow"></span>
+    <a href="song.html">Song maker</a>
+    <a href="studio/">Pro studio</a>
+    <a href="classic.html">Classic</a>
+  </header>
 
-    <section class="create" aria-label="Create a song">
-      <div class="tabs" role="tablist">
-        <button type="button" role="tab" data-mode="simple">Simple</button>
-        <button type="button" role="tab" data-mode="custom">Custom</button>
+  <nav class="actions" aria-label="Make something">
+    <button type="button" class="big" id="sing"><span aria-hidden="true">🎤</span><span><b>Sing</b><small>and become any instrument</small></span></button>
+    <button type="button" class="big" id="magic"><span aria-hidden="true">✨</span><span><b>Make me a song</b><small>pick a mood, get layers</small></span></button>
+    <button type="button" class="big" id="upload"><span aria-hidden="true">📁</span><span><b>Add my file</b><small>any song or sound</small></span></button>
+  </nav>
+  <input type="file" id="file" accept="audio/*,video/mp4,video/webm" multiple hidden />
+
+  <div class="work">
+    <aside class="shelf" aria-label="Sounds">
+      <h2>Sounds</h2>
+      <p>Tap to add, or drag onto your song.</p>
+      <div id="shelf"></div>
+    </aside>
+
+    <main class="song" aria-label="My song">
+      <div class="timeline">
+        <div class="corner">
+          <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+          <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+        </div>
+        <div class="rulerbox"><div id="ruler" title="Tap to move the red line"></div></div>
+        <div class="lanebox"><div id="lanes"></div></div>
+        <div id="scroll"><div id="stage"></div></div>
+        <div id="welcome">
+          <h1>Let’s make a song!</h1>
+          <p>Pick one to start. You can always undo.</p>
+          <div>
+            <button type="button" id="welcome-sing">🎤 Sing something</button>
+            <button type="button" id="welcome-magic">✨ Make me a song</button>
+            <button type="button" id="welcome-upload">📁 Add a file</button>
+          </div>
+          <p>…or tap any sound in the list.</p>
+        </div>
       </div>
-
-      <div id="simple-fields">
-        <label class="field"><span>Song description</span>
-          <textarea id="prompt" rows="4" placeholder="a warm christmas jazz tune with piano and sax"></textarea>
-        </label>
-      </div>
-
-      <div id="custom-fields">
-        <label class="field"><span>Lyrics</span>
-          <textarea id="lyrics" rows="7" placeholder="[Verse]&#10;Write your words here&#10;&#10;[Chorus]&#10;…then sing them over the track"></textarea>
-        </label>
-        <label class="row"><input type="checkbox" id="instrumental" /> Instrumental (no lyrics)</label>
-        <label class="field"><span>Style of music</span>
-          <input type="text" id="style" placeholder="slow r&b, electric piano, in A minor, 74 bpm" />
-        </label>
-        <label class="field"><span>Title</span>
-          <input type="text" id="title" placeholder="Leave empty to be named for you" />
-        </label>
-      </div>
-
-      <div class="chips" id="chips"></div>
-
-      <div class="row">
-        <button type="button" id="hum">● Hum an idea</button>
-        <label class="filebtn">Upload audio<input type="file" id="upload" accept="audio/*" /></label>
-        <label>Length
-          <select id="length"><option value="full">Full</option><option value="short">Short</option></select>
-        </label>
-      </div>
-      <div class="idea" id="idea-chip"></div>
-
-      <button type="button" class="go" id="create">♪ Create</button>
-      <p id="create-status" role="status"></p>
-      <p class="muted">Makes two instrumentals to choose from. It doesn't generate singing: add your own with “Sing over it”.</p>
-    </section>
-
-    <main class="library">
-      <header>
-        <h2 id="list-title">Your songs</h2>
-        <input type="search" id="search" placeholder="Search" aria-label="Search songs" />
-      </header>
-      <p class="muted" id="empty">Nothing here yet. Describe a song and press Create.</p>
-      <ul class="songs" id="songs"></ul>
+      <div id="tools" aria-label="Change the selected sound"></div>
     </main>
-
-    <aside class="detail" id="detail" aria-label="Song details" hidden></aside>
   </div>
 
-  <footer class="player" id="player" hidden>
-    <div class="player__song">
-      <div id="player-art"></div>
-      <div><strong id="player-title"></strong><small id="player-sub"></small></div>
+  <dialog id="sing-dialog" aria-label="Sing">
+    <header><button type="button" data-close aria-label="Close">✕</button></header>
+    <div data-step="start">
+      <h2>Sing, hum or beatbox</h2>
+      <p>Press the button, wait for 3‑2‑1, then go!</p>
+      <button type="button" class="round" id="mic"><span aria-hidden="true">🎤</span>Record</button>
+      <p id="mic-help" role="alert"></p>
     </div>
-    <div class="player__mid">
+    <div data-step="count" hidden><h2>Get ready…</h2><div id="count" aria-live="assertive">3</div></div>
+    <div data-step="recording" hidden>
+      <h2>Sing now!</h2>
+      <button type="button" class="round" id="mic-stop"><span aria-hidden="true">⏹</span>Stop</button>
+      <div class="meterbox"><div id="meter"></div></div>
+    </div>
+    <div data-step="thinking" hidden><h2>Listening back…</h2></div>
+    <div data-step="choose" hidden>
+      <h2>What should you sound like?</h2>
+      <div class="grid" id="sounds"></div>
+      <p id="sing-note" role="status"></p>
       <div class="row">
-        <button type="button" id="player-prev" aria-label="Previous song">⏮</button>
-        <button type="button" id="player-play" aria-label="Play">▶</button>
-        <button type="button" id="player-next" aria-label="Next song">⏭</button>
-        <button type="button" id="player-loop" aria-label="Loop song" aria-pressed="false">↻</button>
-        <small class="muted" id="player-time">0:00 / 0:00</small>
+        <button type="button" id="sing-again">🔁 Sing again</button>
+        <button type="button" class="primary" id="sing-add" disabled>✅ Add to my song</button>
       </div>
-      <input type="range" id="player-seek" min="0" max="1000" value="0" aria-label="Seek" />
     </div>
-    <div class="player__end">
-      <label>Volume <input type="range" id="player-volume" min="0" max="1" step="0.01" value="1" /></label>
+  </dialog>
+
+  <dialog id="magic-dialog" aria-label="Make me a song">
+    <header><button type="button" data-close aria-label="Close">✕</button></header>
+    <h2>How should it feel?</h2>
+    <div class="grid" id="styles"></div>
+  </dialog>
+
+  <dialog id="export-dialog" aria-label="Save my song">
+    <header><button type="button" data-close aria-label="Close">✕</button></header>
+    <h2>Name your song</h2>
+    <input type="text" id="song-name" value="My song" aria-label="Song name" />
+    <div class="row">
+      <button type="button" class="primary" id="save-mp3">⬇ Save MP3 (to share)</button>
+      <button type="button" id="save-wav">Save WAV (best quality)</button>
     </div>
-  </footer>
-  <audio id="player-audio"></audio>
-  <script type="module" src="js/maker/main.js"></script>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="js/kid/main.js"></script>
 </body>
 </html>

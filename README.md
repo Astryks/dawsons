@@ -11,6 +11,15 @@ every analysis, edit, and render operates on — never raw waveforms.
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full system
 design and the current phase roadmap.
 
+## The website ([mydawsons.com](https://mydawsons.com))
+
+Published from `website/` on every push to `main`; no build step.
+
+- `/` — the simple studio: sing as any instrument, drag sounds onto tracks, save as MP3 (`website/js/kid/`)
+- `/song.html` — describe a song and get two versions (`website/js/maker/`)
+- `/studio/` — pads, piano roll and mixer
+- `/classic.html` — the earlier browser DAW
+
 ## Architecture at a glance
 
 ```

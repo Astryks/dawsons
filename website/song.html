@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dawsons — make a song in your browser | MyDawsons</title>
+  <meta name="description" content="Describe a song and get two versions with drums, bass, chords and a melody hook. Hum an idea, sing over it, remix, extend, cover and download. Free, in your browser." />
+  <link rel="canonical" href="https://mydawsons.com/song.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://mydawsons.com/song.html" />
+  <meta property="og:title" content="MyDawsons — free AI-native DAW" />
+  <meta property="og:description" content="Describe a song and get two versions with drums, bass, chords and a melody hook. Hum an idea, sing over it, remix, extend, cover and download. Free, in your browser." />
+  <meta property="og:image" content="https://mydawsons.com/app/icon-512.png" />
+  <meta property="og:site_name" content="MyDawsons" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="MyDawsons — free AI-native DAW" />
+  <meta name="twitter:description" content="Describe a song and get two versions with drums, bass, chords and a melody hook. Hum an idea, sing over it, remix, extend, cover and download. Free, in your browser." />
+  <meta name="twitter:image" content="https://mydawsons.com/app/icon-512.png" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="apple-touch-icon" href="favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/maker.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "MyDawsons",
+    "alternateName": ["Dawsons", "My Dawsons"],
+    "url": "https://mydawsons.com/",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Web browser",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "description": "Describe a song and get two versions with drums, bass, chords and a melody hook. Hum an idea, sing over it, remix, extend, cover and download. Free, in your browser.",
+    "isAccessibleForFree": true
+  }
+  </script>
+</head>
+<body>
+  <div class="app">
+    <nav class="nav" aria-label="Main">
+      <div class="brand">Dawsons</div>
+      <button type="button" class="is-active" data-view="all">Create</button>
+      <button type="button" data-view="liked">♥ Liked</button>
+      <a href="./">My studio</a>
+      <a href="studio/">Pro studio</a>
+      <a href="classic.html">Classic DAW</a>
+      <a href="discover.html">Discover genres</a>
+      <a href="voice-to-instrument.html">Voice tools</a>
+      <span class="spacer"></span>
+      <a href="https://github.com/Astryks/dawsons/releases/download/v0.1.0/Dawsons_0.1.0_aarch64.dmg">Mac app ↓</a>
+      <small>Songs stay in this browser.</small>
+    </nav>
+
+    <section class="create" aria-label="Create a song">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-mode="simple">Simple</button>
+        <button type="button" role="tab" data-mode="custom">Custom</button>
+      </div>
+
+      <div id="simple-fields">
+        <label class="field"><span>Song description</span>
+          <textarea id="prompt" rows="4" placeholder="a warm christmas jazz tune with piano and sax"></textarea>
+        </label>
+      </div>
+
+      <div id="custom-fields">
+        <label class="field"><span>Lyrics</span>
+          <textarea id="lyrics" rows="7" placeholder="[Verse]&#10;Write your words here&#10;&#10;[Chorus]&#10;…then sing them over the track"></textarea>
+        </label>
+        <label class="row"><input type="checkbox" id="instrumental" /> Instrumental (no lyrics)</label>
+        <label class="field"><span>Style of music</span>
+          <input type="text" id="style" placeholder="slow r&b, electric piano, in A minor, 74 bpm" />
+        </label>
+        <label class="field"><span>Title</span>
+          <input type="text" id="title" placeholder="Leave empty to be named for you" />
+        </label>
+      </div>
+
+      <div class="chips" id="chips"></div>
+
+      <div class="row">
+        <button type="button" id="hum">● Hum an idea</button>
+        <label class="filebtn">Upload audio<input type="file" id="upload" accept="audio/*" /></label>
+        <label>Length
+          <select id="length"><option value="full">Full</option><option value="short">Short</option></select>
+        </label>
+      </div>
+      <div class="idea" id="idea-chip"></div>
+
+      <button type="button" class="go" id="create">♪ Create</button>
+      <p id="create-status" role="status"></p>
+      <p class="muted">Makes two instrumentals to choose from. It doesn't generate singing: add your own with “Sing over it”.</p>
+    </section>
+
+    <main class="library">
+      <header>
+        <h2 id="list-title">Your songs</h2>
+        <input type="search" id="search" placeholder="Search" aria-label="Search songs" />
+      </header>
+      <p class="muted" id="empty">Nothing here yet. Describe a song and press Create.</p>
+      <ul class="songs" id="songs"></ul>
+    </main>
+
+    <aside class="detail" id="detail" aria-label="Song details" hidden></aside>
+  </div>
+
+  <footer class="player" id="player" hidden>
+    <div class="player__song">
+      <div id="player-art"></div>
+      <div><strong id="player-title"></strong><small id="player-sub"></small></div>
+    </div>
+    <div class="player__mid">
+      <div class="row">
+        <button type="button" id="player-prev" aria-label="Previous song">⏮</button>
+        <button type="button" id="player-play" aria-label="Play">▶</button>
+        <button type="button" id="player-next" aria-label="Next song">⏭</button>
+        <button type="button" id="player-loop" aria-label="Loop song" aria-pressed="false">↻</button>
+        <small class="muted" id="player-time">0:00 / 0:00</small>
+      </div>
+      <input type="range" id="player-seek" min="0" max="1000" value="0" aria-label="Seek" />
+    </div>
+    <div class="player__end">
+      <label>Volume <input type="range" id="player-volume" min="0" max="1" step="0.01" value="1" /></label>
+    </div>
+  </footer>
+  <audio id="player-audio"></audio>
+  <script type="module" src="js/maker/main.js"></script>
+</body>
+</html>

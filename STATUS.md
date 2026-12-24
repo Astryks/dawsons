@@ -1,16 +1,32 @@
 # Status
 
-## Song maker rebuild — 25 Dec 2026 (branch `feat/song-maker-home`, NOT live yet)
+## Kid-friendly studio is the homepage — 25 Dec 2026 (LIVE)
+Asked: "publish it… a kid who has no technical ability should be able to look at the DAW, press a button and record a voice as any instrument… create a track easily… upload any sound file and pitch it, drag to reverse… export… rebuild from scratch, light colours… make it live".
+
+**Design rules used:** every action is a big button with a picture and a word; three starting points (Sing / Make me a song / Add my file); everything can be undone; errors say what to do next; light colours.
+
+- **Code:** `website/index.html`, `css/kid.css`, `js/kid/` (`main.js` screen, `project.js` clips/playback/undo/autosave/export, `voice.js`, `sounds.js`).
+- **Sing:** 3‑2‑1 record, then tap to hear yourself as 11 instruments, drums (beatbox), chipmunk, monster, robot or as recorded. "Change sound" on the block re-does it later.
+- **Timeline:** tap or drag sounds onto any number of tracks; drag to move; drag the right edge to stretch/loop; drag ⇄ left to reverse; drag ↕ to pitch. Buttons for higher, lower, backwards, slower, faster, echo, louder, quieter, copy, cut, delete. Per-track mute.
+- **Make me a song:** pick a mood, get separate drum/bass/chord/tune/background blocks (rule-based composer, no AI model).
+- **Files:** any audio the browser can decode, by button or drop.
+- **Save:** MP3 or WAV. Project autosaves in this browser (one song at a time).
+- **Elsewhere:** prompt song maker is `song.html` (also light), old DAW `classic.html`, pro studio `studio/`.
+- **Checked in Chromium** with mouse clicks/drags and scripts: add, drag, move, stretch, reverse, pitch, play/pause, sing (stand-in mic) into several sounds, change sound, add/reject file, copy, cut, delete, undo/redo, mute, make-a-song, MP3/WAV export, reload restore, mic-blocked message, phone width.
+- **Not checked:** a real voice and microphone, Safari/iPad/Firefox, touch dragging on a real device, and testing with actual children. Pitch detection is one note at a time, so sing a single line.
+- **Next ideas:** more than one saved song, per-note editing, record drums by tapping pads, watch a child use it and fix what confuses them.
+
+## Song maker — 25 Dec 2026 (now at `website/song.html`)
 Asked: "refer to suno and rebuild dawson from scratch like that".
 
-- **New homepage** (`website/index.html`, `css/maker.css`, `js/maker/`): Create panel (Simple / Custom), song library with likes and search, song details, bottom player. Original layout and branding; the create-and-library pattern follows Suno.
+- **Page** (`website/song.html`, `css/maker.css`, `js/maker/`): Create panel (Simple / Custom), song library with likes and search, song details, bottom player. Original layout and branding; the create-and-library pattern follows Suno.
 - **Composer** (`js/maker/composer.js`): rule-based, no AI model. 15 genres, real song form, repeating melody hooks, two versions per Create. Humming or uploading a clip builds the chorus from that melody with chords fitted to it.
 - **Per song:** remix, extend, cover in another style, reuse prompt, rename, delete, WAV download, per-instrument stems, "Sing over it" (mic take mixed onto the track). Library is IndexedDB, this browser only.
 - **No generated singing.** Lyrics are displayed for the user to sing. AI vocals would need a model such as ACE-Step, which the browser cannot run; the desktop sidecar is deliberately locked to the desktop app and was not opened up.
 - **Old DAW** is unchanged apart from two lines, now at `website/classic.html`. `?song=` / `?state=` links redirect there.
 - **Bug fixed (also affected the old DAW's sampled instruments):** smplr only starts notes due within 200 ms and queues the rest on a timer that offline rendering outruns, so notes after the first fraction of a second were silent. Pass `Scheduler(ctx, {lookaheadMs})` covering the whole render.
 - **Checked:** composer across all genres (node); in the browser, create, play, humming, remix/extend/cover, stems, download, sing-over (stand-in mic), like, delete, reload, mobile width. Not checked: a real microphone, Safari, Firefox, and how the music sounds to a person.
-- **To publish:** merge the branch into `main` (deploys mydawsons.com). Other SEO pages still describe the old DAW and may want updating.
+- Merged to `main` with the kid studio. Other SEO pages still describe the old DAW and may want updating.
 - `origin/cursor/fun-daw-redesign-cf72` is a separate, unmerged homepage redesign; merging both would conflict.
 
 ## Security pass — 19 Dec 2026 (AEST)
