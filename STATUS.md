@@ -1,5 +1,8 @@
 # Status
 
+## Kid studio on iPad — 25 Dec 2026 (LIVE)
+Tested in the iPad Air simulator (Safari): tap to add, touch drag, stretch, reverse, pitch, play, make-a-song, mic-refused message. Fixed: dragging a sound also scrolled the list; handles too small for fingers; stuck hover outline; mic message mentioned a padlock Safari doesn't have; audio now wakes on the first tap. Still unchecked: real microphone, saving a file on iPad, a physical device, a child using it.
+
 ## Security fixes — 25 Dec 2026 (in review, not live until merged)
 - **Share links could run someone else's code** in `classic.html` through a track name. Names are now escaped, and links and saved projects are checked by `website/js/share-state.js` (instrument, steps, notes, sizes, number of tracks). Links also work with emoji and any language now; old links still open.
 - **Content policy on every page** (`Content-Security-Policy` meta tag). Inline scripts are blocked, so put page scripts in a file. A page that loads from a new site needs that site added to its policy.

@@ -19,7 +19,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 body { display: flex; flex-direction: column; min-height: 100%; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; background: var(--card); border: 2px solid var(--line); border-radius: 14px; min-height: 44px; padding: 0.4rem 0.9rem; font-weight: 700; }
-button:hover:not(:disabled) { border-color: var(--violet); }
+@media (hover: hover) { button:hover:not(:disabled) { border-color: var(--violet); } }
 button:disabled { opacity: 0.4; cursor: default; }
 button:focus-visible, a:focus-visible, .clip:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .c-coral { --c: var(--coral); }
@@ -62,6 +62,7 @@ button:focus-visible, a:focus-visible, .clip:focus-visible, input:focus-visible 
 .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 76px; padding: 0.3rem; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 9%, #fff); font-size: 0.82rem; line-height: 1.15; touch-action: pan-y; user-select: none; }
 .tile span { font-size: 1.6rem; }
 .hear { position: absolute; top: -4px; right: -4px; min-height: 26px; width: 26px; padding: 0; border-radius: 50%; font-size: 0.65rem; }
+.tile, .clip { -webkit-user-select: none; -webkit-touch-callout: none; }
 .ghost { position: fixed; z-index: 100; transform: translate(-30%, -50%); pointer-events: none; background: var(--c); color: #fff; padding: 0.5rem 0.9rem; border-radius: 12px; font-weight: 700; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2); }
 
 .song { display: flex; flex-direction: column; overflow: hidden; }
@@ -89,6 +90,12 @@ button:focus-visible, a:focus-visible, .clip:focus-visible, input:focus-visible 
 .grip--pitch { top: -13px; right: 60px; cursor: ns-resize; }
 .grip--size { top: 22px; right: -6px; width: 16px; height: 34px; border-radius: 8px; cursor: ew-resize; opacity: 0; }
 .clip:hover .grip--size, .is-selected .grip--size { opacity: 1; }
+/* Fingers need bigger targets than a mouse. */
+@media (pointer: coarse) {
+  .grip--flip, .grip--pitch { width: 42px; height: 42px; top: -18px; }
+  .grip--pitch { right: 74px; }
+  .grip--size { width: 26px; height: 46px; top: 15px; right: -10px; border-radius: 12px; }
+}
 #head { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--coral); pointer-events: none; z-index: 3; }
 
 #welcome { position: absolute; inset: 30px 0 0 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.7rem; background: rgba(255, 255, 255, 0.94); text-align: center; padding: 1rem; overflow: auto; z-index: 4; }

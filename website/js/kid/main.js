@@ -335,20 +335,41 @@ function dropTarget(x, y) {
 // Shelf tiles: tap to add, or drag onto the song. Pointer events, so it
 // works with a mouse and a finger alike.
 function makeDraggable(tile, item) {
+  // Safari decides on the very first finger movement whether to scroll, so
+  // claim sideways movement straight away and leave up/down to the list.
+  let touch = null;
+  let sideways = null;
+  tile.addEventListener("touchstart", (e) => ((touch = e.touches[0]), (sideways = null)), { passive: true });
+  tile.addEventListener(
+    "touchmove",
+    (e) => {
+      const now = e.touches[0];
+      sideways ??= Math.abs(now.clientX - touch.clientX) >= Math.abs(now.clientY - touch.clientY);
+      if (sideways) e.preventDefault();
+    },
+    { passive: false },
+  );
   tile.addEventListener("pointerdown", (down) => {
     if (down.button !== 0) return;
     let ghost = null;
     const move = (e) => {
-      if (!ghost && Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < 8) return;
+      const dx = e.clientX - down.clientX;
+      const dy = e.clientY - down.clientY;
+      if (!ghost && Math.hypot(dx, dy) < 8) return;
+      // A finger moving up or down is scrolling the list, not dragging.
+      if (!ghost && e.pointerType === "touch" && sideways === false) return finish();
       ghost ||= document.body.appendChild(el("div", { class: `ghost c-${item.color}` }, `${item.emoji} ${item.name}`));
       ghost.style.left = `${e.clientX}px`;
       ghost.style.top = `${e.clientY}px`;
       $("#scroll").classList.toggle("is-target", !!dropTarget(e.clientX, e.clientY));
     };
-    const end = (e) => {
+    const finish = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", end);
       window.removeEventListener("pointercancel", end);
+    };
+    const end = (e) => {
+      finish();
       $("#scroll").classList.remove("is-target");
       if (!ghost) return;
       ghost.remove();
@@ -444,7 +465,7 @@ async function startRecording() {
     sing.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } });
   } catch {
     showStep("start");
-    $("#mic-help").textContent = "I can't use the microphone. Tap the 🔒 by the web address, allow the microphone, then try again.";
+    $("#mic-help").textContent = "I can't hear you yet. Ask a grown-up to allow the microphone for this site, then tap Record again.";
     return;
   }
   $("#mic-help").textContent = "";
@@ -676,6 +697,9 @@ $("#scroll").addEventListener("scroll", () => {
   $("#ruler").style.transform = `translateX(${-$("#scroll").scrollLeft}px)`;
 });
 window.addEventListener("resize", () => render());
+
+// iPad only lets sound start from inside a tap, so wake audio on the first one.
+for (const type of ["pointerup", "keydown"]) document.addEventListener(type, () => resumeAudio(), { capture: true, once: true });
 
 P.onChange(render);
 buildShelf();
