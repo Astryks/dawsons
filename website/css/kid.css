@@ -41,7 +41,7 @@ button:focus-visible, a:focus-visible, .clip:focus-visible, input:focus-visible 
 #play span, .tool span { margin-right: 0.35rem; }
 #time { font-variant-numeric: tabular-nums; color: var(--dim); min-width: 5.4rem; }
 
-.actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8rem; padding: 0.8rem 1rem; }
+.actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8rem; padding: 0.8rem 1rem; }
 .big { display: flex; align-items: center; gap: 0.8rem; text-align: left; min-height: 78px; border-width: 0; color: #fff; border-radius: 20px; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.18); }
 .big:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18); }
 .big > span:first-child { font-size: 2.2rem; }
@@ -49,6 +49,7 @@ button:focus-visible, a:focus-visible, .clip:focus-visible, input:focus-visible 
 .big small { display: block; font-weight: 600; opacity: 0.95; }
 #sing { background: var(--pink); }
 #magic { background: var(--violet); }
+#instrument { background: var(--teal); }
 #upload { background: var(--blue); }
 
 .work { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 0.8rem; padding: 0 1rem 0.8rem; }
@@ -94,6 +95,7 @@ button:focus-visible, a:focus-visible, .clip:focus-visible, input:focus-visible 
 @media (pointer: coarse) {
   .grip--flip, .grip--pitch { width: 42px; height: 42px; top: -18px; }
   .grip--pitch { right: 74px; }
+  .is-top .grip--flip, .is-top .grip--pitch { top: -6px; }
   .hear { width: 36px; min-height: 36px; font-size: 0.8rem; top: -6px; right: -6px; }
   .grip--size { width: 26px; height: 46px; top: 15px; right: -10px; border-radius: 12px; }
 }
@@ -143,14 +145,20 @@ dialog header { display: flex; justify-content: flex-end; margin: -0.6rem -0.4re
 
 /* Tablets: keep the main buttons on one row. */
 @media (max-width: 1000px) {
+  .actions { grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
   #time { display: none; }
   .top { gap: 0.35rem; padding: 0.6rem; }
-  .top button { padding: 0.35rem 0.5rem; }
+  .top button { padding: 0.35rem 0.45rem; font-size: 0.88rem; }
   .logo { font-size: 1.3rem; margin-right: 0; }
 }
 
 @media (max-width: 800px) {
-  .actions { grid-template-columns: 1fr; gap: 0.5rem; }
+  .big { min-height: 62px; }
+  .big small { display: none; }
+  .big { gap: 0.4rem; padding: 0.4rem 0.6rem; text-align: left; }
+  .big b { font-size: 1rem; line-height: 1.15; }
+  .big > span:first-child { font-size: 1.6rem; }
+  #play-panel { max-height: 85vh; overflow-y: auto; }
   .big { min-height: 62px; }
   .work { display: flex; flex-direction: column; }
   .song { order: 1; flex: none; height: 560px; }
@@ -160,4 +168,50 @@ dialog header { display: flex; justify-content: flex-end; margin: -0.6rem -0.4re
 }
 @media (min-width: 801px) {
   body { height: 100vh; min-height: 640px; }
+}
+
+/* ---------- instruments ---------- */
+#record-tab { width: 100%; margin-top: 0.4rem; font-size: 0.85rem; }
+.addlane { position: absolute; left: 8px; z-index: 1; border-style: dashed; color: var(--teal); }
+#pick-search, #sing-more { width: 100%; border: 2px solid var(--line); border-radius: 14px; padding: 0.6rem; background: var(--card); color: var(--text); font: inherit; }
+#pick-everything summary { cursor: pointer; font-weight: 800; padding: 0.7rem; }
+#pick-all h3 { text-align: left; margin: 0.8rem 0 0; font-size: 0.95rem; }
+.grid--small { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+.sound--small { min-height: 52px; font-size: 0.82rem; line-height: 1.15; }
+.sound--small span { display: none; }
+#songs-list { list-style: none; padding: 0; margin: 0 0 0.8rem; max-height: 50vh; overflow-y: auto; text-align: left; }
+#songs-list li { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; border-bottom: 1px solid var(--line); }
+#songs-list li span { flex: 1; font-weight: 800; }
+#songs-list small { display: block; font-weight: 600; color: var(--dim); }
+
+#play-panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: var(--card); border-top: 4px solid var(--teal); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.18); padding: 0.7rem 1rem 1rem; }
+.is-playing-instrument { padding-bottom: 330px; }
+.is-playing-instrument #toast.is-on { bottom: auto; top: 1rem; }
+.play__top, .play__actions, #play-write, #play-options { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.play__top strong { font-size: 1.25rem; }
+#play-status { flex: 1; color: var(--dim); font-weight: 700; }
+.play__actions { margin: 0.6rem 0; }
+#play-record { background: var(--coral); border-color: var(--coral); color: #fff; font-size: 1.05rem; min-width: 13rem; }
+#play-record.is-recording { background: #9b1c1c; border-color: #9b1c1c; animation: pulse 1.2s infinite; }
+#play-easy[aria-pressed="true"] { background: var(--violet); border-color: var(--violet); color: #fff; }
+#play-keys button { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0.3rem 0; min-width: 0; }
+#play-keys small { font-size: 0.7rem; opacity: 0.7; }
+#play-keys button.is-down { transform: translateY(4px); filter: brightness(1.2); }
+.pads { display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.5rem; }
+.pads .pad { height: 130px; justify-content: center !important; background: var(--c); border-color: var(--c); color: #fff; }
+.pads .pad span { font-size: 2.2rem; }
+.easykeys { display: grid; grid-template-columns: repeat(10, 1fr); gap: 0.4rem; }
+.easykeys .easy { height: 150px; background: var(--c); border-color: var(--c); color: #fff; font-size: 1.1rem; }
+.piano { display: flex; height: 160px; }
+.piano .key { flex: 1; height: 100%; border-radius: 0 0 10px 10px; border-width: 1px; }
+.piano .key--black { flex: 0 0 4.4%; height: 62%; margin: 0 -2.2%; z-index: 1; background: var(--text); border-color: var(--text); color: #fff; }
+.piano .key.is-down { background: var(--teal); color: #fff; }
+#recbar { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 80; display: flex; align-items: center; gap: 0.8rem; background: #9b1c1c; color: #fff; padding: 0.7rem 1rem; border-radius: 16px; font-weight: 700; width: max-content; max-width: 94vw; }
+#recbar button { color: var(--text); }
+
+@media (max-width: 700px) {
+  .pads { grid-template-columns: repeat(4, 1fr); }
+  .pads .pad { height: 84px; }
+  .easykeys { grid-template-columns: repeat(5, 1fr); }
+  .easykeys .easy { height: 72px; }
 }

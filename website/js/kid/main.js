@@ -6,61 +6,22 @@ import { SOUNDS, transform, trimSilence } from "./voice.js";
 import { SHELF, buildSound } from "./sounds.js";
 import { getCtx, getMaster, resumeAudio, decode } from "../../studio/js/audio.js";
 import { renderSong } from "../maker/render.js";
+import { $, el, say, working } from "./ui.js";
+import { openPicker, closePanel, initPlay } from "./play.js";
+import { GROUPS, instrumentById } from "./catalog.js";
 import { parsePrompt, writeIdeas, arrange } from "../maker/composer.js";
 import { encodeWav } from "../wav-encoder.js";
 import { Mp3Encoder } from "../vendor/lamejs-1.2.7.js";
 
-const $ = (sel) => document.querySelector(sel);
 const LANE_H = 88;
 let pps = 60; // pixels per second
 let selectedId = null;
-
-function el(tag, props = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (v === false || v === null || v === undefined) continue;
-    if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
-    else if (k === "class") node.className = v;
-    else node.setAttribute(k, v === true ? "" : v);
-  }
-  node.append(...children.filter((c) => c !== null && c !== undefined && c !== false));
-  return node;
-}
+let showMore = false;
 
 const selected = () => P.state.clips.find((c) => c.id === selectedId);
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const grid = () => 60 / P.state.bpm / 2;
 const snap = (s) => Math.max(0, Math.round(s / grid()) * grid());
-
-// ---------------------------------------------------------------- messages
-
-let toastTimer;
-function say(text, { sticky = false, error = false } = {}) {
-  const box = $("#toast");
-  box.textContent = text;
-  box.classList.toggle("is-error", error);
-  box.classList.add("is-on");
-  clearTimeout(toastTimer);
-  if (!sticky) toastTimer = setTimeout(() => box.classList.remove("is-on"), error ? 6000 : 3000);
-}
-
-let busy = 0;
-async function working(message, task) {
-  busy++;
-  document.body.classList.add("is-busy");
-  say(message, { sticky: true });
-  try {
-    const result = await task();
-    $("#toast").classList.remove("is-on");
-    return result;
-  } catch (err) {
-    console.error(err);
-    say(err.message || "Something went wrong. Try again.", { error: true });
-    return null;
-  } finally {
-    if (!--busy) document.body.classList.remove("is-busy");
-  }
-}
 
 // ---------------------------------------------------------------- timeline
 
@@ -93,7 +54,7 @@ function clipNode(clip) {
   const node = el(
     "div",
     {
-      class: `clip c-${clip.color}${isSelected ? " is-selected" : ""}`,
+      class: `clip c-${clip.color}${isSelected ? " is-selected" : ""}${clip.lane ? "" : " is-top"}`,
       tabindex: "0",
       role: "button",
       "aria-label": `${clip.name}, track ${clip.lane + 1}, starts at ${fmt(clip.start)}`,
@@ -119,15 +80,21 @@ function render() {
   stage.style.height = `${lanes * LANE_H}px`;
   stage.style.setProperty("--beat", `${(60 / P.state.bpm) * pps}px`);
 
+  const used = new Set(P.state.clips.map((c) => c.lane));
+  let empty = 0;
+  while (used.has(empty)) empty++;
   stage.replaceChildren(
+    ...[
     ...Array.from({ length: lanes }, (_, i) => el("div", { class: `lane${P.state.muted.includes(i) ? " is-muted" : ""}`, style: `top:${i * LANE_H}px` })),
     ...P.state.clips.map(clipNode),
+    P.state.clips.length ? el("button", { type: "button", class: "addlane", style: `top:${empty * LANE_H + 20}px`, onclick: () => openPicker() }, "➕ Add instrument") : null,
     el("div", { id: "head" }),
+    ].filter(Boolean),
   );
   $("#lanes").replaceChildren(
     ...Array.from({ length: lanes }, (_, i) => {
       const off = P.state.muted.includes(i);
-      return el("button", { type: "button", class: `lanehead${off ? " is-muted" : ""}`, "aria-pressed": String(off), "aria-label": `Track ${i + 1}: ${off ? "off" : "on"}`, onclick: () => P.toggleMute(i) }, el("strong", {}, String(i + 1)), el("span", {}, off ? "🔇 off" : "🔊 on"));
+      return el("button", { type: "button", class: `lanehead${off ? " is-muted" : ""}`, "aria-pressed": String(off), "aria-label": `Track ${i + 1}: ${off ? "off" : "on"}`, onclick: () => P.toggleMute(i) }, el("strong", {}, P.state.clips.find((c) => c.lane === i)?.emoji || String(i + 1)), el("span", {}, off ? "🔇 off" : "🔊 on"));
     }),
   );
   const ruler = $("#ruler");
@@ -182,17 +149,23 @@ function renderTools() {
     bar.replaceChildren(el("p", { class: "hint" }, P.state.clips.length ? "Tap a coloured block to change it. Drag it to move it." : "Your song will appear above."));
     return;
   }
+  const louder = (by) => () => {
+    P.checkpoint();
+    P.update(clip.id, { volume: clamp(clip.volume * by, 0.1, 2) });
+    say(`Volume ${Math.round(selected().volume * 100)}%`);
+  };
+  const cut = () => {
+    const at = P.playhead();
+    // Cut at the red line if it is inside the block, otherwise down the middle.
+    P.split(clip.id, at > clip.start + 0.1 && at < clip.start + clip.len - 0.1 ? at : clip.start + clip.len / 2);
+  };
   const buttons = [
     el("strong", { class: "tools__name" }, `${clip.emoji} ${clip.name}`),
     tool("⬆️", "Higher", () => shape((c) => ({ pitch: clamp(c.pitch + 2, -12, 12) }))),
     tool("⬇️", "Lower", () => shape((c) => ({ pitch: clamp(c.pitch - 2, -12, 12) }))),
     tool("◀️", "Backwards", () => shape((c) => ({ reversed: !c.reversed })), { "aria-pressed": String(clip.reversed) }),
-    tool("🐢", "Slower", () => shape((c) => ({ speed: clamp(c.speed * 1.25, 0.5, 2) }))),
-    tool("🐇", "Faster", () => shape((c) => ({ speed: clamp(c.speed / 1.25, 0.5, 2) }))),
-    tool("🌊", "Echo", () => shape((c) => ({ echo: !c.echo })), { "aria-pressed": String(clip.echo) }),
-    tool("🔊", "Louder", () => (P.checkpoint(), P.update(clip.id, { volume: clamp(clip.volume * 1.3, 0.1, 2) }), say(`Volume ${Math.round(selected().volume * 100)}%`))),
-    tool("🔉", "Quieter", () => (P.checkpoint(), P.update(clip.id, { volume: clamp(clip.volume / 1.3, 0.1, 2) }), say(`Volume ${Math.round(selected().volume * 100)}%`))),
     clip.voice && tool("🎭", "Change sound", () => openSing(clip.id)),
+    clip.part && clip.part.inst !== "drums" && tool("🎼", "Change instrument", () => openPicker(clip.id)),
     tool("📄", "Copy", () => {
       const copy = P.duplicate(clip.id);
       if (copy) {
@@ -200,10 +173,18 @@ function renderTools() {
         render();
       }
     }),
-    tool("✂️", "Cut", () => {
-      if (!P.split(clip.id, P.playhead())) say("Tap the time bar to put the red line inside this block, then press Cut.");
-    }),
     tool("🗑️", "Delete", () => (P.remove(clip.id), say("Deleted. Press Undo to bring it back."))),
+    tool("➕", showMore ? "Less" : "More", () => ((showMore = !showMore), renderTools())),
+    ...(showMore
+      ? [
+          tool("🐢", "Slower", () => shape((c) => ({ speed: clamp(c.speed * 1.25, 0.5, 2) }))),
+          tool("🐇", "Faster", () => shape((c) => ({ speed: clamp(c.speed / 1.25, 0.5, 2) }))),
+          tool("🌊", "Echo", () => shape((c) => ({ echo: !c.echo })), { "aria-pressed": String(clip.echo) }),
+          tool("🔊", "Louder", louder(1.3)),
+          tool("🔉", "Quieter", louder(1 / 1.3)),
+          tool("✂️", "Cut in two", cut),
+        ]
+      : []),
   ];
   buttons.push(el("p", { class: "hint tools__help" }, "On the block: drag ⇄ left to play it backwards · drag ↕ up or down to change how high it is · drag the white tab to make it longer."));
   bar.replaceChildren(...buttons.filter(Boolean));
@@ -288,7 +269,7 @@ const seekFrom = (e) => P.seek((e.clientX - $("#ruler").getBoundingClientRect().
 $("#ruler").addEventListener("click", seekFrom);
 $("#stage").addEventListener("click", (e) => {
   // Selecting redraws the block, so the click can land on the stage itself.
-  if (pressedClip || e.target.closest(".clip")) return;
+  if (pressedClip || e.target.closest(".clip, .addlane")) return;
   selectedId = null;
   seekFrom(e);
   render();
@@ -446,6 +427,7 @@ function openSing(clipId = null) {
   P.pause();
   sing.clipId = clipId;
   sing.take = sing.result = sing.sound = null;
+  $("#sing-more").value = "";
   const clip = clipId && P.state.clips.find((c) => c.id === clipId);
   if (clip) sing.take = P.source(clip.voice.rawId);
   showStep(clip ? "choose" : "start");
@@ -519,7 +501,7 @@ async function startRecording() {
 
 async function chooseSound(id) {
   const run = ++sing.request;
-  const info = SOUNDS.find((s) => s.id === id);
+  const info = SOUNDS.find((s) => s.id === id) || instrumentById(id);
   for (const b of $("#sounds").children) b.setAttribute("aria-pressed", String(b.dataset.sound === id));
   $("#sing-add").disabled = true;
   $("#sing-note").textContent = `Turning you into ${info.name}…`;
@@ -603,6 +585,7 @@ function magic(prompt) {
     }
     P.checkpoint();
     if (!P.state.clips.length) P.state.bpm = spec.bpm;
+    if (!P.state.clips.length || !P.state.spec) P.state.spec = spec;
     for (const clip of made) await P.addClip({ ...clip, start: 0, remember: false });
     selectedId = null;
     P.seek(0);
@@ -626,7 +609,8 @@ function mp3Blob(buffer) {
 }
 
 function download(format) {
-  const name = $("#song-name").value.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "My song";
+  P.rename($("#song-name").value);
+  const name = P.state.name.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "My song";
   $("#export-dialog").close();
   working("Saving your song…", async () => {
     const buffer = await P.renderSongBuffer();
@@ -636,6 +620,105 @@ function download(format) {
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   });
 }
+
+// ---------------------------------------------------------------- my songs
+
+const songsDialog = $("#songs-dialog");
+
+async function listMySongs() {
+  let songs = [];
+  try {
+    songs = await P.listSongs();
+  } catch {
+    /* storage blocked: the list stays empty */
+  }
+  $("#songs-list").replaceChildren(
+    ...(songs.length
+      ? songs.map((song) => {
+          const here = song.id === P.state.id;
+          return el(
+            "li",
+            {},
+            el("span", {}, `${here ? "▶ " : ""}${song.name}`, el("small", {}, here ? "open now" : new Date(song.updated).toLocaleDateString())),
+            el("button", {
+              type: "button",
+              onclick: () => {
+                songsDialog.close();
+                closePanel();
+                selectedId = null;
+                working("Opening…", () => P.openSong(song.id));
+              },
+            }, "Open"),
+            el("button", {
+              type: "button",
+              "aria-label": `Delete ${song.name}`,
+              onclick: async () => {
+                if (!window.confirm(`Delete “${song.name}” for good?`)) return;
+                await P.deleteSong(song.id);
+                listMySongs();
+              },
+            }, "🗑️"),
+          );
+        })
+      : [el("li", {}, el("span", {}, "No saved songs yet. Add a sound and it is kept here."))]),
+  );
+}
+
+$("#songs").addEventListener("click", async () => {
+  P.pause();
+  songsDialog.showModal();
+  listMySongs();
+});
+$("#songs-new").addEventListener("click", async () => {
+  songsDialog.close();
+  closePanel();
+  selectedId = null;
+  if (await P.newSong()) say("New song. Your other songs are under My songs.");
+});
+
+// ---------------------------------------------------------------- record sound from another tab
+
+// Only Chrome-family browsers on a computer can share a tab's sound.
+const canRecordTab = !!navigator.mediaDevices?.getDisplayMedia && /Chrome|Edg\//.test(navigator.userAgent) && !/Android|Mobi/.test(navigator.userAgent);
+let tabRecorder = null;
+
+async function recordTab() {
+  if (tabRecorder) return;
+  P.pause();
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+  } catch {
+    return; // the child closed the picker
+  }
+  const tracks = stream.getAudioTracks();
+  const end = () => stream.getTracks().forEach((t) => t.stop());
+  if (!tracks.length) {
+    end();
+    return say("No sound was shared. Choose a browser tab and switch on “Share tab audio”.", { error: true });
+  }
+  const chunks = [];
+  const recorder = (tabRecorder = new MediaRecorder(new MediaStream(tracks)));
+  recorder.ondataavailable = (e) => chunks.push(e.data);
+  const limit = setTimeout(() => recorder.state === "recording" && recorder.stop(), 180000);
+  recorder.onstop = () => {
+    clearTimeout(limit);
+    tabRecorder = null;
+    end();
+    $("#recbar").hidden = true;
+    working("Adding your recording…", async () => {
+      const buffer = trimSilence(await decode(await new Blob(chunks, { type: recorder.mimeType }).arrayBuffer()));
+      if (!buffer) throw new Error("That recording was silent. Try again while something is playing.");
+      await place(buffer, { name: "Recorded sound", emoji: "🎧", color: "blue" });
+    });
+  };
+  tracks[0].addEventListener("ended", () => recorder.state === "recording" && recorder.stop());
+  recorder.start();
+  $("#recbar").hidden = false;
+}
+$("#record-tab").hidden = !canRecordTab;
+$("#record-tab").addEventListener("click", recordTab);
+$("#recbar-stop").addEventListener("click", () => tabRecorder?.stop());
 
 // ---------------------------------------------------------------- wiring
 
@@ -655,24 +738,17 @@ P.onPlayState((playing) => {
 });
 $("#undo").addEventListener("click", () => working("Undoing…", P.undo));
 $("#redo").addEventListener("click", () => working("Redoing…", P.redo));
-$("#new").addEventListener("click", () => {
-  if (P.state.clips.length) $("#new-dialog").showModal();
-});
-$("#new-save").addEventListener("click", () => {
-  $("#new-dialog").close();
-  $("#export-dialog").showModal();
-});
-$("#new-yes").addEventListener("click", () => {
-  $("#new-dialog").close();
-  P.newSong();
-  say("Fresh song. Press Undo to get the old one back.");
-});
 $("#zoom-in").addEventListener("click", () => ((pps = Math.min(240, pps * 1.4)), render()));
 $("#zoom-out").addEventListener("click", () => ((pps = Math.max(12, pps / 1.4)), render()));
 for (const id of ["sing", "welcome-sing"]) $(`#${id}`).addEventListener("click", () => openSing());
+for (const id of ["sing", "magic", "upload", "export"]) $(`#${id}`).addEventListener("click", closePanel);
+for (const id of ["instrument", "welcome-instrument"]) $(`#${id}`).addEventListener("click", () => openPicker());
 for (const id of ["magic", "welcome-magic"]) $(`#${id}`).addEventListener("click", () => $("#magic-dialog").showModal());
 for (const id of ["upload", "welcome-upload"]) $(`#${id}`).addEventListener("click", () => $("#file").click());
-$("#export").addEventListener("click", () => $("#export-dialog").showModal());
+$("#export").addEventListener("click", () => {
+  $("#song-name").value = P.state.name;
+  $("#export-dialog").showModal();
+});
 $("#save-mp3").addEventListener("click", () => download("mp3"));
 $("#save-wav").addEventListener("click", () => download("wav"));
 for (const button of document.querySelectorAll("[data-close]")) button.addEventListener("click", () => button.closest("dialog").close());
@@ -708,6 +784,18 @@ window.addEventListener("resize", () => render());
 
 // iPad only lets sound start from inside a tap, so wake audio on the first one.
 for (const type of ["pointerup", "keydown"]) document.addEventListener(type, () => resumeAudio(), { capture: true, once: true });
+
+initPlay((clip) => {
+  selectedId = clip.id;
+  render();
+  document.querySelector(`.clip[data-id="${clip.id}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+});
+
+// Sing as any instrument, not just the pictured ones.
+$("#sing-more").append(
+  ...GROUPS.filter((g) => g.title !== "Noises").map((g) => el("optgroup", { label: g.title }, ...g.items.map((i) => el("option", { value: i.id }, i.name)))),
+);
+$("#sing-more").addEventListener("change", (e) => e.target.value && chooseSound(e.target.value));
 
 P.onChange(render);
 buildShelf();

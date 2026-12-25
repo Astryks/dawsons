@@ -1,6 +1,24 @@
 # Status
 
-## Medium and low audit findings — 25 Dec 2026 (in review on `fix/audit-medium-findings`; not live until merged)
+## Any instrument, layers and "My songs" in the kid studio — 25 Dec 2026 (LIVE)
+Asked: "give option to add multiple layers add any instrument", "build it all".
+
+- **Add instrument:** 16 picture favourites, search, and all the General MIDI sounds by family. Each result becomes its own layer.
+- **Play it:** big "easy notes" (only notes that fit together), a full keyboard, or 8 drum pads, by touch or computer letters. "Record me playing" counts in four ticks, plays the other layers, snaps notes to the beat.
+- **Written for you:** a tune, chords, bass or beat on any instrument. After "Make me a song" they follow that song's chords.
+- **Change instrument** on a layer re-plays the same notes on another. **Sing** can now become any instrument.
+- **Record sound from another tab** (Chrome or Edge on a computer only; other browsers don't show the button).
+- **My songs:** every song is kept, with open and delete. The old single autosave is carried over.
+- Fewer buttons on a selected block (the rest under "More"); "Cut in two" no longer needs the red line.
+- **Code:** `js/kid/` adds `catalog.js`, `instruments.js`, `play.js`, `ui.js`.
+
+**Checked:** desktop browser (play, record, written parts, drum pads, change instrument, cut, My songs, old-song carry-over, MP3, sing into banjo, tab recording with a stand-in sound); tablet and phone widths; iPad Air simulator Safari (pick an instrument, record drum pads by touch).
+
+**Not checked:** how it sounds to a person's ear; a real microphone; real "share tab audio"; a physical iPad or phone; several fingers at once; a child using it.
+
+**Known limits:** a part written for you is in C unless "Make me a song" set the key, so it can clash with a ready-made loop or your own file. Instruments download from the internet the first time. No MIDI controller in this studio (the Pro studio has it).
+
+## Medium and low audit findings — 25 Dec 2026 (merged, #27)
 Asked: "Fix the medium ones", then "fix it all, update STATUS.md and git with full context". These are the rest of the 25 Dec audit's findings for Dawsons; the serious ones went live in PR #25.
 
 **Desktop app (reaches people with the next Mac build)**
@@ -31,11 +49,7 @@ Asked: "Fix the medium ones", then "fix it all, update STATUS.md and git with fu
 ## Kid studio design pass — 25 Dec 2026 (LIVE)
 A second look through a child's eyes. Changed: "Start over" is now "Rewind" (it sounded like erase); "New" asks first and offers to save; a line under the buttons explains the ⇄, ↕ and stretch handles; mute buttons say on/off; grown-up links are under "More"; the top bar fits one row on a tablet; bigger ▶ on touch screens.
 
-**Known weak spots, in the order to tackle them:**
-1. Only one song is kept. A "My songs" list would let a child start a new one without losing the old.
-2. Eleven buttons appear for a selected block. Watch a child and hide the ones they never use.
-3. Cut needs the red line placed first, which is not obvious.
-4. Nobody has watched a child use it, or sung into it with a real microphone. Do this before adding features.
+**Weak spots found then:** one song kept, too many buttons, Cut needing the red line (all three addressed in the entry above). Still open: nobody has watched a child use it, or sung into it with a real microphone.
 
 ## Dependency alerts — 25 Dec 2026 (merged, #24)
 Fixes 17 of 18 Dependabot alerts, all in `apps/desktop`: vite 6.4.6 (brings a patched esbuild), source-map-js 1.3.0, rustls 0.23.49, cookie 0.18.4. Still open: **glib 0.18.5** (medium), used only by Tauri's Linux GTK stack, which requires 0.18; the released app is macOS only. Revisit when Tauri moves to gtk-rs 0.20 or later.

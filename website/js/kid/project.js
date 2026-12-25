@@ -5,14 +5,15 @@ import { getCtx, getMaster, resumeAudio } from "../../studio/js/audio.js";
 import { processClipBuffer } from "../../studio/js/clipfx.js";
 import { normalize } from "../maker/render.js";
 
-export const state = { clips: [], muted: [], bpm: 100 };
+const blank = (name = "My song") => ({ id: uid(), name, clips: [], muted: [], bpm: 100, spec: null });
+export const uid = () => crypto.randomUUID().slice(0, 8);
+export const state = blank();
 const sources = new Map(); // id -> AudioBuffer (the untouched original)
 const processed = new Map(); // clip settings -> AudioBuffer
 const listeners = new Set();
 let undoStack = [];
 let redoStack = [];
 
-export const uid = () => crypto.randomUUID().slice(0, 8);
 export const onChange = (fn) => listeners.add(fn);
 const emit = () => {
   for (const fn of listeners) fn();
@@ -58,7 +59,7 @@ export function checkpoint() {
   redoStack = [];
 }
 async function restore(json) {
-  Object.assign(state, JSON.parse(json));
+  Object.assign(state, JSON.parse(json), { id: state.id, name: state.name });
   await prepareAll();
   restartIfPlaying();
   emit();
@@ -85,7 +86,7 @@ export function freeLane(start, len) {
   return lane;
 }
 
-export async function addClip({ buffer, sourceId, name, emoji, color, start = 0, lane, voice = null, volume = 1, remember = true }) {
+export async function addClip({ buffer, sourceId, name, emoji, color, start = 0, lane, voice = null, part = null, volume = 1, remember = true }) {
   if (remember) checkpoint();
   const clip = {
     id: uid(),
@@ -101,6 +102,7 @@ export async function addClip({ buffer, sourceId, name, emoji, color, start = 0,
     echo: false,
     volume,
     voice,
+    part,
   };
   const sound = await prepare(clip);
   clip.len = sound.duration;
@@ -121,7 +123,7 @@ export function update(id, changes) {
 }
 
 // Change how a clip sounds (pitch, speed, backwards, echo, or a new source).
-export async function reshape(id, changes) {
+export async function reshape(id, changes, { keepLength = false } = {}) {
   const clip = state.clips.find((c) => c.id === id);
   if (!clip) return;
   const next = { ...clip, ...changes };
@@ -129,7 +131,7 @@ export async function reshape(id, changes) {
   next.len = clip.len * ratio;
   next.offset = clip.offset * ratio;
   const sound = await prepare(next);
-  if (next.sourceId !== clip.sourceId) {
+  if (next.sourceId !== clip.sourceId && !keepLength) {
     next.offset = 0;
     next.len = sound.duration;
   } else if (next.reversed !== clip.reversed && next.len < sound.duration) {
@@ -179,15 +181,6 @@ export function toggleMute(lane) {
   checkpoint();
   state.muted = state.muted.includes(lane) ? state.muted.filter((l) => l !== lane) : [...state.muted, lane];
   restartIfPlaying();
-  emit();
-}
-
-export function newSong() {
-  checkpoint();
-  stop();
-  state.clips = [];
-  state.muted = [];
-  state.bpm = 100;
   emit();
 }
 
@@ -296,7 +289,8 @@ export async function renderSongBuffer() {
   return normalize(await ctx.startRendering());
 }
 
-// ---------------------------------------------------------------- autosave
+// ---------------------------------------------------------------- saving
+// Every song with something in it is kept, under "My songs".
 
 let opening;
 function db() {
@@ -315,6 +309,12 @@ const request = (req) =>
   new Promise((resolve, reject) => {
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
+  });
+const read = async (store, fn) => request(fn((await db()).transaction(store).objectStore(store)));
+const done = (tx) =>
+  new Promise((resolve, reject) => {
+    tx.oncomplete = resolve;
+    tx.onerror = tx.onabort = () => reject(tx.error);
   });
 
 const stored = new Set();
@@ -336,42 +336,123 @@ async function save() {
       stored.add(id);
     }
   }
-  tx.objectStore("project").put(snapshot(), "current");
-  await new Promise((resolve, reject) => {
-    tx.oncomplete = resolve;
-    tx.onerror = tx.onabort = () => reject(tx.error);
-  });
+  const songs = tx.objectStore("project");
+  if (state.clips.length) songs.put({ id: state.id, name: state.name, updated: Date.now(), json: snapshot() }, `song:${state.id}`);
+  else songs.delete(`song:${state.id}`);
+  songs.put(state.id, "currentId");
+  await done(tx);
+}
+
+async function flush() {
+  clearTimeout(saveTimer);
+  if (!restored) return false;
+  try {
+    await save();
+    saveStatus.failed = false;
+  } catch {
+    saveStatus.failed = true;
+  }
+  return !saveStatus.failed;
 }
 
 function scheduleSave() {
   if (!restored) return;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => save().then(() => (saveStatus.failed = false), () => (saveStatus.failed = true)), 600);
+  saveTimer = setTimeout(flush, 600);
+}
+
+export async function listSongs() {
+  const all = await read("project", (s) => s.getAll());
+  return all.filter((r) => r && r.json).sort((a, b) => b.updated - a.updated);
+}
+
+async function loadSources(clips) {
+  for (const id of new Set(clips.flatMap((c) => [c.sourceId, c.voice?.rawId]).filter(Boolean))) {
+    if (sources.has(id)) continue;
+    const data = await read("sources", (s) => s.get(id));
+    if (!data) continue;
+    const buffer = getCtx().createBuffer(data.channels.length, data.channels[0].length, data.sampleRate);
+    data.channels.forEach((channel, i) => buffer.copyToChannel(Float32Array.from(channel, (v) => v / 32767), i));
+    sources.set(id, buffer);
+    stored.add(id);
+  }
+}
+
+async function show(song) {
+  stop();
+  await loadSources(song.clips);
+  song.clips = song.clips.filter((c) => sources.has(c.sourceId));
+  Object.assign(state, blank(), song);
+  undoStack = [];
+  redoStack = [];
+  await prepareAll();
+}
+
+// Returns false if the song in front of you could not be kept.
+export async function newSong() {
+  if (state.clips.length && !(await flush()) && !window.confirm("This song can't be saved here. Start a new one and lose it?")) return false;
+  stop();
+  const names = await listSongs().then((s) => s.map((r) => r.name), () => []);
+  let number = names.length + 1;
+  while (names.includes(`Song ${number}`)) number++;
+  Object.assign(state, blank(`Song ${number}`));
+  undoStack = [];
+  redoStack = [];
+  emit();
+  return true;
+}
+
+export async function openSong(id) {
+  if (id === state.id) return;
+  await flush();
+  const record = await read("project", (s) => s.get(`song:${id}`));
+  if (!record) return;
+  await show({ ...JSON.parse(record.json), id: record.id, name: record.name });
+  emit();
+}
+
+export async function deleteSong(id) {
+  const d = await db();
+  const tx = d.transaction("project", "readwrite");
+  tx.objectStore("project").delete(`song:${id}`);
+  await done(tx);
+  if (id === state.id) {
+    stop();
+    Object.assign(state, blank());
+    undoStack = [];
+    redoStack = [];
+    emit();
+  }
+}
+
+export function rename(name) {
+  state.name = name.trim().slice(0, 40) || state.name;
+  emit();
 }
 
 export async function restoreSaved() {
   try {
-    const d = await db();
-    const json = await request(d.transaction("project").objectStore("project").get("current"));
-    if (json) {
-      const saved = JSON.parse(json);
-      const wanted = new Set(saved.clips.flatMap((c) => [c.sourceId, c.voice?.rawId]).filter(Boolean));
-      const keys = await request(d.transaction("sources").objectStore("sources").getAllKeys());
-      for (const key of keys) {
-        if (!wanted.has(key)) {
-          d.transaction("sources", "readwrite").objectStore("sources").delete(key);
-          continue;
-        }
-        const data = await request(d.transaction("sources").objectStore("sources").get(key));
-        const buffer = getCtx().createBuffer(data.channels.length, data.channels[0].length, data.sampleRate);
-        data.channels.forEach((channel, i) => buffer.copyToChannel(Float32Array.from(channel, (v) => v / 32767), i));
-        sources.set(key, buffer);
-        stored.add(key);
-      }
-      saved.clips = saved.clips.filter((c) => sources.has(c.sourceId));
-      Object.assign(state, saved);
-      await prepareAll();
+    // Songs autosaved before there was a list lived under "current".
+    const legacy = await read("project", (s) => s.get("current"));
+    if (legacy) {
+      const old = JSON.parse(legacy);
+      const id = old.id || uid();
+      const d = await db();
+      const tx = d.transaction("project", "readwrite");
+      if (old.clips.length) tx.objectStore("project").put({ id, name: "My song", updated: Date.now(), json: JSON.stringify({ ...old, id }) }, `song:${id}`);
+      tx.objectStore("project").put(id, "currentId");
+      tx.objectStore("project").delete("current");
+      await done(tx);
     }
+    const songs = await listSongs();
+    const wanted = new Set(songs.flatMap((r) => JSON.parse(r.json).clips.flatMap((c) => [c.sourceId, c.voice?.rawId])));
+    for (const key of await read("sources", (s) => s.getAllKeys())) {
+      if (!wanted.has(key)) (await db()).transaction("sources", "readwrite").objectStore("sources").delete(key);
+    }
+    const currentId = await read("project", (s) => s.get("currentId"));
+    const current = songs.find((r) => r.id === currentId);
+    if (current) await show({ ...JSON.parse(current.json), id: current.id, name: current.name });
+    else if (songs.length) state.name = `Song ${songs.length + 1}`;
   } catch {
     saveStatus.failed = true; // private window or blocked storage: still usable
   }

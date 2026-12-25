@@ -40,7 +40,8 @@ const withTimeout = (promise, ms) =>
 // wall-clock timer, which offline rendering outruns. Looking ahead past the
 // end of the song makes every note start immediately.
 export async function loadInstrument(ctx, name, destination) {
-  const opts = { destination, scheduler: Scheduler(ctx, { lookaheadMs: (ctx.length / ctx.sampleRate + 1) * 1000 }) };
+  const opts = { destination };
+  if (ctx.length) opts.scheduler = Scheduler(ctx, { lookaheadMs: (ctx.length / ctx.sampleRate + 1) * 1000 });
   let inst;
   if (name === "piano") inst = SplendidGrandPiano(ctx, { ...opts, decayTime: 0.6 });
   else if (name === "epiano") inst = ElectricPiano(ctx, { ...opts, instrument: "WurlitzerEP200" });

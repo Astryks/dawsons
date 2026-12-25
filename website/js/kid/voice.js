@@ -6,6 +6,7 @@ import { detectNotes } from "../pitch.js";
 import { loadInstrument, normalize } from "../maker/render.js";
 import { processClipBuffer } from "../../studio/js/clipfx.js";
 import { loadSample } from "../../studio/js/audio.js";
+import { instrumentById } from "./catalog.js";
 
 export const SOUNDS = [
   { id: "me", name: "My voice", emoji: "🙂" },
@@ -143,5 +144,6 @@ export async function transform(buffer, soundId) {
   if (soundId === "monster") return processClipBuffer(buffer, { pitch: -7 });
   if (soundId === "robot") return robot(buffer);
   if (soundId === "drums") return playAsDrums(buffer);
-  return playAs(buffer, SOUNDS.find((s) => s.id === soundId));
+  const sound = SOUNDS.find((s) => s.id === soundId) || { ...instrumentById(soundId), gm: soundId };
+  return playAs(buffer, sound);
 }

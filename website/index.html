@@ -47,7 +47,7 @@
     <span id="time">0:00 / 0:00</span>
     <button type="button" id="undo">↩ Undo</button>
     <button type="button" id="redo">↪ Redo</button>
-    <button type="button" id="new">📄 New</button>
+    <button type="button" id="songs">📚 My songs</button>
     <button type="button" id="export">⬇ Save my song</button>
     <span class="grow"></span>
     <details class="more">
@@ -63,6 +63,7 @@
 
   <nav class="actions" aria-label="Make something">
     <button type="button" class="big" id="sing"><span aria-hidden="true">🎤</span><span><b>Sing</b><small>and become any instrument</small></span></button>
+    <button type="button" class="big" id="instrument"><span aria-hidden="true">🎹</span><span><b>Add instrument</b><small>play any of them</small></span></button>
     <button type="button" class="big" id="magic"><span aria-hidden="true">✨</span><span><b>Make me a song</b><small>pick a mood, get layers</small></span></button>
     <button type="button" class="big" id="upload"><span aria-hidden="true">📁</span><span><b>Add my file</b><small>any song or sound</small></span></button>
   </nav>
@@ -72,6 +73,7 @@
     <aside class="shelf" aria-label="Sounds">
       <h2>Sounds</h2>
       <p>Tap to add, or drag onto your song.</p>
+      <button type="button" id="record-tab" hidden>🎧 Record sound from another tab</button>
       <div id="shelf"></div>
     </aside>
 
@@ -89,6 +91,7 @@
           <p>Pick one to start. You can always undo.</p>
           <div>
             <button type="button" id="welcome-sing">🎤 Sing something</button>
+            <button type="button" id="welcome-instrument">🎹 Play an instrument</button>
             <button type="button" id="welcome-magic">✨ Make me a song</button>
             <button type="button" id="welcome-upload">📁 Add a file</button>
           </div>
@@ -117,6 +120,7 @@
     <div data-step="choose" hidden>
       <h2>What should you sound like?</h2>
       <div class="grid" id="sounds"></div>
+      <select id="sing-more" aria-label="Or sing as any other instrument"><option value="">…or any other instrument</option></select>
       <p id="sing-note" role="status"></p>
       <div class="row">
         <button type="button" id="sing-again">🔁 Sing again</button>
@@ -141,16 +145,45 @@
     </div>
   </dialog>
 
-  <dialog id="new-dialog" aria-label="Start a new song">
+  <dialog id="songs-dialog" aria-label="My songs">
     <header><button type="button" data-close aria-label="Close">✕</button></header>
-    <h2>Start a new song?</h2>
-    <p>This one will be gone when you close the page. Save it first if you like it.</p>
-    <div class="row">
-      <button type="button" class="primary" id="new-save">⬇ Save this one first</button>
-      <button type="button" id="new-yes">📄 Start a new song</button>
-      <button type="button" data-close>↩ Keep this one</button>
-    </div>
+    <h2>My songs</h2>
+    <ul id="songs-list"></ul>
+    <button type="button" class="primary" id="songs-new">➕ Start a new song</button>
   </dialog>
+
+  <dialog id="pick-dialog" aria-label="Pick an instrument">
+    <header><button type="button" data-close aria-label="Close">✕</button></header>
+    <h2 id="pick-title">Pick an instrument</h2>
+    <input type="search" id="pick-search" placeholder="🔍 Search, like “guitar”" aria-label="Search instruments" />
+    <div class="grid" id="pick-favourites"></div>
+    <details id="pick-everything">
+      <summary>🎼 Show every instrument</summary>
+      <div id="pick-all"></div>
+    </details>
+    <p id="pick-none" hidden>No instrument has that name.</p>
+  </dialog>
+
+  <section id="play-panel" aria-label="Play an instrument" hidden>
+    <div class="play__top">
+      <strong id="play-name"></strong>
+      <button type="button" id="play-change">🔁 Another instrument</button>
+      <span id="play-status" role="status"></span>
+      <button type="button" id="play-close" aria-label="Close the instrument">✕ Done</button>
+    </div>
+    <div class="play__actions">
+      <button type="button" id="play-record">⏺ Record me playing</button>
+      <div id="play-write"></div>
+      <div id="play-options">
+        <button type="button" id="play-easy" aria-pressed="true">🌈 Easy notes</button>
+        <button type="button" id="play-lower">⬇ Lower</button>
+        <button type="button" id="play-higher">⬆ Higher</button>
+      </div>
+    </div>
+    <div id="play-keys"></div>
+  </section>
+
+  <div id="recbar" role="status" hidden><span>🔴 Recording the tab. Only record sounds you’re allowed to use.</span><button type="button" id="recbar-stop">⏹ Stop</button></div>
 
   <div id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="js/kid/main.js"></script>
