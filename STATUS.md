@@ -22,7 +22,7 @@ Asked: "Fix the medium ones", then "fix it all, update STATUS.md and git with fu
 - `docs/ARCHITECTURE.md` matches the code again (startup command, timeout, crash event, who validates and saves results).
 - `CI (Rust)` was already passing on `main` (run 51724305081), so it needed no fix.
 
-**Tests:** `node scripts/test_website_share.mjs`; `cargo test work_files` in `apps/desktop/src-tauri`; `pytest tests/test_video.py` in `services/ai-sidecar`. CI runs clippy and `cargo check` for Rust but not `cargo test`.
+**Tests:** `node scripts/test_website_share.mjs`; `cargo test work_files` in `apps/desktop/src-tauri`; `pytest tests/test_video.py` in `services/ai-sidecar`. CI runs clippy and the `work_files` tests for Rust, not the rest of `cargo test`.
 
 **Not checked:** a packaged Mac build, so the move out of an installed app has only been tested with stand-in folders.
 
