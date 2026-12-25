@@ -20,19 +20,27 @@ canonical Scene Graph and the sidecar stays stateless.
 
 ## Sidecar lifecycle
 
-1. Rust spawns the sidecar (dev: `uvicorn` directly; packaged: a
+1. Rust spawns the sidecar (dev: the venv's `python -m app.main`; packaged: a
    PyInstaller-frozen binary bundled as a Tauri sidecar binary — end users
    never need Python installed).
 2. The sidecar binds an OS-assigned port and prints
    `{"status": "ready", "port": N}` as a single JSON line on stdout.
-3. Rust reads that line, then polls `GET /health` (every ~200ms, 15s
-   timeout) until it gets a 200. Only then does the UI enable
-   AI-dependent actions.
+3. Rust reads that line, then polls `GET /health` (every ~200ms, 60s
+   timeout, because a packaged build can take ~45s to start cold) until it
+   gets a 200. Only then does the UI enable AI-dependent actions.
 4. Rust holds the child process handle and watches its exit status;
-   unexpected exit triggers one restart attempt with backoff, then surfaces
-   a `sidecar:crashed` event if that also fails.
+   unexpected exit triggers one restart, then a `sidecar:status` event with
+   an error if that also fails.
 5. On app quit, Rust calls `POST /shutdown` for a graceful uvicorn
    shutdown, waits up to ~3s, then force-kills if still alive.
+
+## Work files
+
+Stems and other sidecar output go in the app's data folder, under `work/`
+(Rust passes it as `DAWSONS_WORK_DIR`; see `src/work_files.rs`). At startup
+Rust brings over stems that saved projects still reference in the old
+`.dawsons-work` folder, then deletes job folders that nothing in the database
+mentions and that are over 14 days old.
 
 ## Analysis flow (Phase 1)
 
@@ -42,10 +50,10 @@ canonical Scene Graph and the sidecar stays stateless.
    bytes over HTTP) → gets back `{ job_id }`, returns it to React
    immediately, and starts polling.
 3. Rust polls `GET /analyze/{job_id}` until `status == "done" | "failed"`.
-4. On success, the response is a Scene-Graph-shaped JSON fragment. Rust
-   validates it against `packages/scene-graph-schema/schema/scene-graph.schema.json`,
-   merges it into the project's Scene Graph, persists to SQLite, and emits
-   `scene_graph:updated`.
+4. On success, the response is a Scene-Graph-shaped JSON fragment, already
+   checked by the sidecar against `packages/scene-graph-schema/schema/scene-graph.schema.json`.
+   React saves it with the `save_scene_graph` command, and Rust writes it to
+   SQLite.
 5. React re-renders the Timeline and the AnalysisBreakdown view from the
    same store — both are reading the same graph, not separate data paths.
 6. Stem playback: Rust's audio engine loads the separated stem files

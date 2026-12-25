@@ -36,8 +36,14 @@ def test_is_video_container(name, expected):
 
 def test_extract_audio_raises_clearly_when_ffmpeg_missing(tmp_path, monkeypatch):
     monkeypatch.setattr(shutil, "which", lambda _: None)
-    with pytest.raises(RuntimeError, match="ffmpeg not found"):
+    with pytest.raises(RuntimeError, match="ffmpeg, a free tool that isn't installed"):
         video.extract_audio(tmp_path / "input.mp4", tmp_path / "out")
+
+
+def test_find_ffmpeg_looks_in_homebrew_when_not_on_path(monkeypatch):
+    brew = "/opt/homebrew/bin/ffmpeg"
+    monkeypatch.setattr(shutil, "which", lambda p: brew if p == brew else None)
+    assert video.find_ffmpeg() == brew
 
 
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="requires a real ffmpeg binary on PATH")

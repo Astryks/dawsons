@@ -2,11 +2,12 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
 use rusqlite::Connection;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
 use crate::audio_engine::{self, capture::RecordingHandle, EngineConfig, SharedMixer};
 use crate::scene_graph::store;
 use crate::sidecar;
+use crate::work_files;
 
 /// Handle to a running audio engine: the shared mixer state plus a
 /// shutdown sender for the dedicated audio thread that owns the actual
@@ -69,6 +70,13 @@ impl AppState {
                 *self.db.lock().expect("db state poisoned") = Some(conn);
             }
             Err(e) => tracing::error!("failed to open project database: {e}"),
+        }
+    }
+
+    pub fn tidy_work_files(&self, app: &AppHandle) {
+        let db = self.db.lock().expect("db state poisoned");
+        if let (Some(conn), Ok(dir)) = (db.as_ref(), app.path().app_data_dir()) {
+            work_files::tidy(conn, &work_files::work_dir(&dir));
         }
     }
 }

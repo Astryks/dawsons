@@ -1,5 +1,33 @@
 # Status
 
+## Medium and low audit findings — 25 Dec 2026 (in review on `fix/audit-medium-findings`; not live until merged)
+Asked: "Fix the medium ones", then "fix it all, update STATUS.md and git with full context". These are the rest of the 25 Dec audit's findings for Dawsons; the serious ones went live in PR #25.
+
+**Desktop app (reaches people with the next Mac build)**
+- **Separated tracks were stored inside Dawsons.app**, so updating the app deleted them. They now go in the app's data folder, `work/`, next to `dawsons.db`. Code: `apps/desktop/src-tauri/src/work_files.rs`; `sidecar/process.rs` passes the folder as `DAWSONS_WORK_DIR`.
+- **Existing projects:** at launch, files a saved project still points to in an old `.dawsons-work` folder are moved over (copied if they can't be moved) and the saved paths updated. If the old app was already replaced, those files are gone and nothing can bring them back; the project keeps its old path.
+- **Clean-up:** at launch, a job folder is deleted only if its id appears nowhere in the database (projects, scene graphs, voice notes) and it is over 14 days old. If the database can't be read, nothing is deleted. A generated clip that was never saved to a project counts as unused after 14 days.
+- **Missing SoundFont:** the app and the error now say what is missing, where to download it and which folder it goes in, instead of naming a script that isn't in the app. The file is 148 MB and still isn't bundled.
+- **Missing ffmpeg:** also looked for in the Homebrew and MacPorts folders, because apps opened from Finder don't see Terminal's PATH. If it isn't there, the message says so and suggests uploading an MP3 or WAV.
+
+**Website**
+- Help pages, structured data and `llms*.txt` say the desktop app is coming soon. Before, they offered it as if it could be downloaded.
+- New `privacy.html`: microphone, browser storage, GitHub Pages, instrument-sample hosts, Google Fonts, YouTube, share links. **It has no contact address**, because none is public in this repo.
+- Discover loads nothing from YouTube until someone presses a video.
+- Every page has one `h1`. On the classic, song maker and studio pages it is for screen readers only, so they look the same.
+- Voice Notes cache name is now `dawsons-companion-v3`. Bump it whenever a file in `website/app/` changes.
+
+**Repo**
+- GitHub Actions are pinned to exact commits; the comment beside each gives its version.
+- `docs/ARCHITECTURE.md` matches the code again (startup command, timeout, crash event, who validates and saves results).
+- `CI (Rust)` was already passing on `main` (run 51724305081), so it needed no fix.
+
+**Tests:** `node scripts/test_website_share.mjs`; `cargo test work_files` in `apps/desktop/src-tauri`; `pytest tests/test_video.py` in `services/ai-sidecar`. CI runs clippy and the `work_files` tests for Rust, not the rest of `cargo test`.
+
+**Not checked:** a packaged Mac build, so the move out of an installed app has only been tested with stand-in folders.
+
+**For the owner:** a contact email for the privacy page; publish a new Mac build, then put a download link back.
+
 ## Kid studio design pass — 25 Dec 2026 (LIVE)
 A second look through a child's eyes. Changed: "Start over" is now "Rewind" (it sounded like erase); "New" asks first and offers to save; a line under the buttons explains the ⇄, ↕ and stretch handles; mute buttons say on/off; grown-up links are under "More"; the top bar fits one row on a tablet; bigger ▶ on touch screens.
 

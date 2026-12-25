@@ -24,6 +24,10 @@ const MELODY_CHANNEL: i32 = 0;
 /// than a pitch, and program-change messages are ignored.
 const PERCUSSION_CHANNEL: i32 = 9;
 
+/// Same file as scripts/download_soundfont.sh (which isn't in a packaged app).
+const SOUNDFONT_URL: &str =
+    "https://github.com/pianobooster/fluid-soundfont/releases/download/v3.1/FluidR3_GM.sf2";
+
 pub fn soundfont_path() -> PathBuf {
     dirs_cache_dir()
         .join("dawsons")
@@ -53,7 +57,10 @@ fn load_synthesizer(
 ) -> Result<Synthesizer, String> {
     let path = soundfont_path();
     let file = File::open(&path).map_err(|_| {
-        format!("SoundFont not found at {path:?} — run scripts/download_soundfont.sh first")
+        format!(
+            "Instrument sounds aren't installed. Download the free file FluidR3_GM.sf2 from {SOUNDFONT_URL} and put it in {}, then try again.",
+            path.parent().unwrap_or(&path).display()
+        )
     })?;
     let mut reader = BufReader::new(file);
     let sound_font = Arc::new(

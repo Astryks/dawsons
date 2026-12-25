@@ -25,14 +25,14 @@
 </head>
 <body>
   <header class="topbar">
-    <span class="topbar__title">Dawsons Companion</span>
+    <h1 class="topbar__title">Dawsons Companion</h1>
     <span class="topbar__badge">100% on this device</span>
   </header>
 
   <main>
     <section class="card">
       <h2>Voice Notes</h2>
-      <p class="hint">Recorded and stored only in this browser on this device — nothing is uploaded, nothing syncs. Export a note to move it to the desktop app.</p>
+      <p class="hint">Recorded and stored only in this browser on this device — nothing is uploaded, nothing syncs. Export a note to use it somewhere else.</p>
       <div class="row">
         <button id="recordBtn" class="btn btn--primary">Start recording</button>
         <span id="recordStatus" class="hint"></span>
@@ -42,10 +42,11 @@
 
     <section class="card">
       <h2>Play an audio file</h2>
-      <p class="hint">Open any audio file on this device — e.g. a mix exported from the desktop app — and play it back here.</p>
+      <p class="hint">Open any audio file on this device — e.g. a mix you saved from Dawsons — and play it back here.</p>
       <input id="fileInput" type="file" accept="audio/*" />
       <audio id="filePlayer" controls style="width: 100%; margin-top: 0.75rem; display: none"></audio>
     </section>
+    <p class="hint"><a href="../privacy.html">Privacy</a></p>
   </main>
 
   <script src="app.js"></script>

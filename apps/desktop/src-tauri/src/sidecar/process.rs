@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 
 use super::{auth, client};
+use crate::work_files;
 
 #[derive(Debug, Deserialize)]
 struct ReadyMessage {
@@ -118,6 +119,16 @@ fn spawn_child(app: &AppHandle) -> Result<(Child, u16), String> {
 
     // Fresh secret for every launch (and every restart); see auth.rs.
     command.env(auth::TOKEN_ENV, auth::rotate());
+
+    // Never the sidecar's own folder: in a packaged build that's inside the app.
+    let data_dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("failed to resolve app data dir: {e}"))?;
+    let work_dir = work_files::work_dir(&data_dir);
+    std::fs::create_dir_all(&work_dir)
+        .map_err(|e| format!("failed to create {work_dir:?}: {e}"))?;
+    command.env(work_files::WORK_DIR_ENV, &work_dir);
 
     let mut child = command
         .stdout(Stdio::piped())

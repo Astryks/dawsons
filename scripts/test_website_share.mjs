@@ -77,3 +77,21 @@ test("every page has a content policy and no inline scripts", () => {
     assert.doesNotMatch(html, /releases\/download/, page);
   }
 });
+
+test("every page has one h1, and the public pages link to privacy", () => {
+  const pages = readdirSync(site).filter((f) => f.endsWith(".html")).concat("app/index.html", "studio/index.html");
+  for (const p of pages) assert.equal(readFileSync(site + p, "utf8").match(/<h1[\s>]/g)?.length, 1, p);
+  for (const p of pages.filter((f) => !["studio/index.html", "privacy.html"].includes(f))) assert.match(readFileSync(site + p, "utf8"), /privacy\.html"/, p);
+});
+
+test("Discover asks YouTube for nothing until a video is pressed", () => {
+  assert.doesNotMatch(readFileSync(`${site}js/discover.js`, "utf8"), /<iframe/);
+  assert.doesNotMatch(readFileSync(`${site}discover.html`, "utf8"), /<iframe|ytimg/);
+});
+
+test("no page offers the desktop app as if it could be downloaded", () => {
+  for (const f of readdirSync(site).filter((n) => /\.(html|txt)$/.test(n))) {
+    const text = readFileSync(site + f, "utf8");
+    if (/desktop app/i.test(text)) assert.match(text, /coming soon/i, f);
+  }
+});

@@ -35,6 +35,8 @@ body {
 }
 
 .topbar__title {
+  margin: 0;
+  font-size: 1rem;
   font-weight: 700;
 }
 
