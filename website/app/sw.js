@@ -2,7 +2,7 @@
 // works offline once installed. No network calls happen in this app at
 // all — everything is local (IndexedDB, MediaRecorder) — so there's
 // nothing else to cache or intercept.
-const CACHE_NAME = "dawsons-companion-v1";
+const CACHE_NAME = "dawsons-companion-v2";
 const APP_SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.json"];
 
 self.addEventListener("install", (event) => {
