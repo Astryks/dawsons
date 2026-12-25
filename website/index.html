@@ -43,16 +43,21 @@
   <header class="top">
     <span class="logo">Dawsons</span>
     <button type="button" id="play"><span aria-hidden="true">▶</span>Play</button>
-    <button type="button" id="stop">⏹ Start over</button>
+    <button type="button" id="stop">⏮ Rewind</button>
     <span id="time">0:00 / 0:00</span>
     <button type="button" id="undo">↩ Undo</button>
     <button type="button" id="redo">↪ Redo</button>
     <button type="button" id="new">📄 New</button>
     <button type="button" id="export">⬇ Save my song</button>
     <span class="grow"></span>
-    <a href="song.html">Song maker</a>
-    <a href="studio/">Pro studio</a>
-    <a href="classic.html">Classic</a>
+    <details class="more">
+      <summary>More ▾</summary>
+      <nav aria-label="For grown-ups">
+        <a href="song.html">Song maker</a>
+        <a href="studio/">Pro studio</a>
+        <a href="classic.html">Classic DAW</a>
+      </nav>
+    </details>
   </header>
 
   <nav class="actions" aria-label="Make something">
@@ -132,6 +137,17 @@
     <div class="row">
       <button type="button" class="primary" id="save-mp3">⬇ Save MP3 (to share)</button>
       <button type="button" id="save-wav">Save WAV (best quality)</button>
+    </div>
+  </dialog>
+
+  <dialog id="new-dialog" aria-label="Start a new song">
+    <header><button type="button" data-close aria-label="Close">✕</button></header>
+    <h2>Start a new song?</h2>
+    <p>This one will be gone when you close the page. Save it first if you like it.</p>
+    <div class="row">
+      <button type="button" class="primary" id="new-save">⬇ Save this one first</button>
+      <button type="button" id="new-yes">📄 Start a new song</button>
+      <button type="button" data-close>↩ Keep this one</button>
     </div>
   </dialog>
 
