@@ -1,5 +1,12 @@
 # Status
 
+## Security fixes — 25 Dec 2026 (in review, not live until merged)
+- **Share links could run someone else's code** in `classic.html` through a track name. Names are now escaped, and links and saved projects are checked by `website/js/share-state.js` (instrument, steps, notes, sizes, number of tracks). Links also work with emoji and any language now; old links still open.
+- **Content policy on every page** (`Content-Security-Policy` meta tag). Inline scripts are blocked, so put page scripts in a file. A page that loads from a new site needs that site added to its policy.
+- **Old Mac download removed.** v0.1.0 predates the December security fixes. Put a link back once a new build is published.
+- **Rust CI:** restored `services/ai-sidecar/dist/dawsons-sidecar/README.md`, which the build needs.
+- **Test:** `node scripts/test_website_share.mjs`
+
 ## Kid-friendly studio is the homepage — 25 Dec 2026 (LIVE)
 Asked: "publish it… a kid who has no technical ability should be able to look at the DAW, press a button and record a voice as any instrument… create a track easily… upload any sound file and pitch it, drag to reverse… export… rebuild from scratch, light colours… make it live".
 

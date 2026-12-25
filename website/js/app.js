@@ -24,6 +24,7 @@ import { Mp3Encoder } from "./vendor/lamejs-1.2.7.js";
 // built-in oscillator synth for families with a credible sample match.
 import { hasSample, renderSampledPattern } from "./sample-engine.js";
 import { initDjMixer } from "./dj-mixer.js";
+import { escapeHtml, cleanBpm, cleanFamily, cleanName, cleanPatternTrack, cleanTrackSettings, encodeSharedState, decodeSharedState } from "./share-state.js";
 
 const engine = new Engine();
 let currentSong = null;
@@ -282,7 +283,7 @@ function renderTrackList() {
     div.innerHTML = `
       <div class="instrument-track__icon">${icon}</div>
       <div class="instrument-track__body">
-        <div class="instrument-track__name">${track.name}</div>
+        <div class="instrument-track__name">${escapeHtml(track.name)}</div>
         <div class="instrument-track__controls">
           <button class="instrument-track__mute${track.muted ? " is-muted" : ""}" data-mute="${i}">Mute</button>
           <button class="instrument-track__mute${track.solo ? " is-solo" : ""}" data-solo="${i}">Solo</button>
@@ -447,7 +448,7 @@ function renderTimeline() {
           </div>`;
       return `
         <div class="timeline-layer${isActive ? " timeline-layer--active" : ""}" data-track-index="${i}">
-          <div class="timeline-layer__label" data-track-index="${i}">${icon}${track.name}</div>
+          <div class="timeline-layer__label" data-track-index="${i}">${icon}${escapeHtml(track.name)}</div>
           <div class="timeline-layer__track">
             ${body}
             <div class="timeline-layer__playhead" id="playhead-${i}" style="display:none"></div>
@@ -646,13 +647,10 @@ function renderPatternGridHtml(track, trackIndex) {
     if (hit) {
       const entry = palette.find((s) => s.key === hit.sound);
       const initial = entry ? entry.label.charAt(0).toUpperCase() : "";
-      html += `<button type="button" class="pattern-grid__step is-filled" data-step="${step}" title="${soundLabel(
-        track.pattern.family,
-        hit.sound,
-      )} — tap to remove">${initial}</button>`;
+      html += `<button type="button" class="pattern-grid__step is-filled" data-step="${step}" title="${escapeHtml(soundLabel(track.pattern.family, hit.sound))} — tap to remove">${initial}</button>`;
     } else {
       const armedLabel = armedSound ? soundLabel(track.pattern.family, armedSound) : "a sound";
-      html += `<button type="button" class="pattern-grid__step" data-step="${step}" title="Tap to place ${armedLabel}"></button>`;
+      html += `<button type="button" class="pattern-grid__step" data-step="${step}" title="Tap to place ${escapeHtml(armedLabel)}"></button>`;
     }
   }
   html += "</div>";
@@ -789,12 +787,6 @@ document.getElementById("stop-btn").onclick = () => {
   engine.stop();
   updatePlayhead();
 };
-
-// --- "Download the free desktop app" banner ---
-// Honest placeholder: as of this writing there is no published desktop
-// release exists now (v0.1.0, published 2026-10-03) — #download-app-btn
-// in index.html is a plain <a href> straight to the release asset, no
-// click handler needed.
 
 // --- Tempo: rescales pattern-editor.js's step duration and rebuilds
 // every pattern-backed track's audio at the new speed. ---
@@ -1179,7 +1171,7 @@ function renderSoundPicker() {
   }
   const palette = paletteFor(track.pattern.family);
   el.innerHTML = `
-    <div class="sound-picker__title">${track.name}</div>
+    <div class="sound-picker__title">${escapeHtml(track.name)}</div>
     <div class="sound-picker__grid">
       ${palette
         .map(
@@ -2524,23 +2516,19 @@ function serializeTrackForSave(track) {
 }
 
 async function deserializeTrackFromSave(data) {
+  // A saved project can have come from someone else's link, so it's checked too.
   if (data.kind === "pattern") {
-    const pattern = createPattern(engine.ctx, engine.ctx.sampleRate, data.family, data.hits, data.totalSteps);
-    engine.addTrack(data.name, pattern.buffer, pattern);
+    const safe = cleanPatternTrack(data);
+    if (!safe) return;
+    const pattern = createPattern(engine.ctx, engine.ctx.sampleRate, safe.family, safe.hits, safe.totalSteps);
+    engine.addTrack(safe.name, pattern.buffer, pattern);
   } else {
     const buffer = await base64WavToAudioBuffer(engine.ctx, data.audioBase64);
-    engine.addTrack(data.name, buffer);
+    engine.addTrack(cleanName(data.name), buffer);
   }
   const track = engine.tracks[engine.tracks.length - 1];
-  track.muted = data.muted;
-  track.solo = data.solo;
-  track.pan = data.pan;
-  track.family = data.family || null;
-  track.pitchSemitones = data.pitchSemitones || 0;
-  track.reverbWet = data.reverbWet || 0;
-  track.delayWet = data.delayWet || 0;
-  track.loop = data.loop || false;
-  track.startOffsetSec = data.startOffsetSec || 0;
+  Object.assign(track, cleanTrackSettings(data));
+  track.family = cleanFamily(data.family);
   if (track.pitchSemitones || track.reverbWet || track.delayWet) await refreshTrackAudio(track);
 }
 
@@ -2578,7 +2566,7 @@ async function loadProjectByName(name) {
   engine.stop();
   engine.tracks = [];
   currentSong = null;
-  currentBpm = project.bpm || 120;
+  currentBpm = cleanBpm(project.bpm);
   setBpm(currentBpm);
   document.getElementById("bpm-input").value = currentBpm;
   for (const trackData of project.tracks) {
@@ -2608,10 +2596,10 @@ function renderProjectPanel(statusMessage = "") {
     <div class="side-panel__body">
       <label class="timeline-layer__inline-range">
         New save name
-        <input type="text" id="project-save-name" placeholder="My song" value="${currentSong?.title || "My song"}" />
+        <input type="text" id="project-save-name" placeholder="My song" value="${escapeHtml(currentSong?.title || "My song")}" />
         <button class="is-primary" id="project-save-btn">${uiIconSvg("save")} Save current project</button>
       </label>
-      <p class="daw-note" id="project-save-status">${statusMessage}</p>
+      <p class="daw-note" id="project-save-status">${escapeHtml(statusMessage)}</p>
       <hr />
       ${
         names.length
@@ -2620,11 +2608,11 @@ function renderProjectPanel(statusMessage = "") {
                 (name) => `
         <div class="instrument-track">
           <div class="instrument-track__body">
-            <div class="instrument-track__name">${name}</div>
+            <div class="instrument-track__name">${escapeHtml(name)}</div>
             <div class="daw-note" style="margin:0">Saved ${new Date(projects[name].savedAt).toLocaleString()} — ${projects[name].tracks.length} track(s)</div>
           </div>
-          <button data-load-project="${name}">Load</button>
-          <button data-delete-project="${name}" title="Delete">✕</button>
+          <button data-load-project="${escapeHtml(name)}">Load</button>
+          <button data-delete-project="${escapeHtml(name)}" title="Delete">✕</button>
         </div>`
               )
               .join("")
@@ -2693,7 +2681,7 @@ function renderMixerPanel() {
           const icon = family ? instrumentIconSvg(family, `instrument-icon--${family}`) : uiIconSvg("note");
           return `
         <div class="mixer-strip">
-          <div class="mixer-strip__name">${icon}${t.name}</div>
+          <div class="mixer-strip__name">${icon}${escapeHtml(t.name)}</div>
           <input class="mixer-strip__fader" type="range" min="0" max="150" value="${Math.round((t.gain?.gain?.value ?? 1) * 100)}" data-mixer-vol="${i}" title="Volume" orient="vertical" />
           <input class="instrument-track__pan" type="range" min="-100" max="100" value="${Math.round(t.pan * 100)}" data-mixer-pan="${i}" title="Pan" />
           <div class="mixer-strip__buttons">
@@ -2938,7 +2926,7 @@ function buildShareUrl() {
         : { kind: "unshareable", name: t.name }
     ),
   };
-  const encoded = encodeURIComponent(btoa(JSON.stringify(state)));
+  const encoded = encodeSharedState(state);
   const url = new URL(window.location.href);
   url.search = "";
   if (state.song) url.searchParams.set("song", state.song);
@@ -2947,12 +2935,8 @@ function buildShareUrl() {
 }
 
 async function applySharedState(encoded) {
-  let state;
-  try {
-    state = JSON.parse(atob(decodeURIComponent(encoded)));
-  } catch {
-    return;
-  }
+  const state = decodeSharedState(encoded);
+  if (!state) return;
   if (state.song) {
     const match = DEMO_SONGS.find((s) => s.title === state.song);
     if (match) await loadSong(match);
@@ -2960,11 +2944,10 @@ async function applySharedState(encoded) {
     engine.tracks = [];
     currentSong = null;
   }
-  currentBpm = state.bpm || 120;
+  currentBpm = state.bpm;
   setBpm(currentBpm);
   document.getElementById("bpm-input").value = currentBpm;
   for (const trackData of state.tracks) {
-    if (trackData.kind !== "pattern") continue;
     const existingIndex = engine.tracks.findIndex((t) => t.name === trackData.name);
     const pattern = createPattern(engine.ctx, engine.ctx.sampleRate, trackData.family, trackData.hits, trackData.totalSteps);
     let track;
@@ -2976,11 +2959,11 @@ async function applySharedState(encoded) {
       engine.addTrack(trackData.name, pattern.buffer, pattern);
       track = engine.tracks[engine.tracks.length - 1];
     }
-    track.pitchSemitones = trackData.pitchSemitones || 0;
-    track.reverbWet = trackData.reverbWet || 0;
-    track.delayWet = trackData.delayWet || 0;
-    track.startOffsetSec = trackData.startOffsetSec || 0;
-    track.loop = trackData.loop || false;
+    track.pitchSemitones = trackData.pitchSemitones;
+    track.reverbWet = trackData.reverbWet;
+    track.delayWet = trackData.delayWet;
+    track.startOffsetSec = trackData.startOffsetSec;
+    track.loop = trackData.loop;
     if (track.pitchSemitones || track.reverbWet || track.delayWet) await refreshTrackAudio(track);
   }
   renderTrackList();
@@ -3089,7 +3072,7 @@ function renderSharePanel() {
           : ""
       }
       <label class="timeline-layer__inline-range">
-        <input type="text" id="share-link-input" value="${url}" readonly style="width: 100%" />
+        <input type="text" id="share-link-input" value="${escapeHtml(url)}" readonly style="width: 100%" />
       </label>
       <div class="debug-panel__buttons">
         <button class="is-primary" id="share-copy-btn">Copy link</button>
