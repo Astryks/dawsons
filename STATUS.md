@@ -28,10 +28,22 @@ Asked: "Fix the medium ones", then "fix it all, update STATUS.md and git with fu
 
 **For the owner:** a contact email for the privacy page; tick **Enforce HTTPS** in GitHub Pages settings; publish a new Mac build, then put a download link back.
 
+## Kid studio design pass — 25 Dec 2026 (LIVE)
+A second look through a child's eyes. Changed: "Start over" is now "Rewind" (it sounded like erase); "New" asks first and offers to save; a line under the buttons explains the ⇄, ↕ and stretch handles; mute buttons say on/off; grown-up links are under "More"; the top bar fits one row on a tablet; bigger ▶ on touch screens.
+
+**Known weak spots, in the order to tackle them:**
+1. Only one song is kept. A "My songs" list would let a child start a new one without losing the old.
+2. Eleven buttons appear for a selected block. Watch a child and hide the ones they never use.
+3. Cut needs the red line placed first, which is not obvious.
+4. Nobody has watched a child use it, or sung into it with a real microphone. Do this before adding features.
+
+## Dependency alerts — 25 Dec 2026 (merged, #24)
+Fixes 17 of 18 Dependabot alerts, all in `apps/desktop`: vite 6.4.6 (brings a patched esbuild), source-map-js 1.3.0, rustls 0.23.49, cookie 0.18.4. Still open: **glib 0.18.5** (medium), used only by Tauri's Linux GTK stack, which requires 0.18; the released app is macOS only. Revisit when Tauri moves to gtk-rs 0.20 or later.
+
 ## Kid studio on iPad — 25 Dec 2026 (LIVE)
 Tested in the iPad Air simulator (Safari): tap to add, touch drag, stretch, reverse, pitch, play, make-a-song, mic-refused message. Fixed: dragging a sound also scrolled the list; handles too small for fingers; stuck hover outline; mic message mentioned a padlock Safari doesn't have; audio now wakes on the first tap. Still unchecked: real microphone, saving a file on iPad, a physical device, a child using it.
 
-## Security fixes — 25 Dec 2026 (LIVE, PR #25)
+## Security fixes — 25 Dec 2026 (LIVE, #25)
 - **Share links could run someone else's code** in `classic.html` through a track name. Names are now escaped, and links and saved projects are checked by `website/js/share-state.js` (instrument, steps, notes, sizes, number of tracks). Links also work with emoji and any language now; old links still open.
 - **Content policy on every page** (`Content-Security-Policy` meta tag). Inline scripts are blocked, so put page scripts in a file. A page that loads from a new site needs that site added to its policy.
 - **Old Mac download removed.** v0.1.0 predates the December security fixes. Put a link back once a new build is published.

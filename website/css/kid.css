@@ -94,6 +94,7 @@ button:focus-visible, a:focus-visible, .clip:focus-visible, input:focus-visible 
 @media (pointer: coarse) {
   .grip--flip, .grip--pitch { width: 42px; height: 42px; top: -18px; }
   .grip--pitch { right: 74px; }
+  .hear { width: 36px; min-height: 36px; font-size: 0.8rem; top: -6px; right: -6px; }
   .grip--size { width: 26px; height: 46px; top: 15px; right: -10px; border-radius: 12px; }
 }
 #head { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--coral); pointer-events: none; z-index: 3; }
@@ -105,6 +106,12 @@ button:focus-visible, a:focus-visible, .clip:focus-visible, input:focus-visible 
 
 #tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.6rem; border-top: 2px solid var(--line); min-height: 76px; }
 .tools__name { margin-right: 0.3rem; }
+.tools__help { flex-basis: 100%; font-size: 0.82rem; }
+.lanehead span { font-size: 0.72rem; white-space: nowrap; }
+.more { position: relative; margin-left: auto; }
+.more summary { list-style: none; cursor: pointer; color: var(--dim); font-weight: 700; font-size: 0.9rem; padding: 0.6rem 0.4rem; white-space: nowrap; }
+.more summary::-webkit-details-marker { display: none; }
+.more nav { position: absolute; right: 0; top: 100%; z-index: 20; display: grid; gap: 0.3rem; padding: 0.6rem 0.9rem; background: var(--card); border: 2px solid var(--line); border-radius: 14px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15); }
 .tool { display: inline-flex; align-items: center; font-size: 0.85rem; padding: 0.3rem 0.65rem; }
 .tool[aria-pressed="true"], .sound[aria-pressed="true"] { background: var(--violet); border-color: var(--violet); color: #fff; }
 .hint { margin: 0; color: var(--dim); }
@@ -133,6 +140,14 @@ dialog header { display: flex; justify-content: flex-end; margin: -0.6rem -0.4re
 .primary { background: var(--teal); border-color: var(--teal); color: #fff; font-size: 1.1rem; min-height: 54px; }
 #mic-help { color: #9b1c1c; font-weight: 700; }
 #song-name { width: 100%; font-size: 1.2rem; text-align: center; border: 2px solid var(--line); border-radius: 14px; padding: 0.6rem; margin-bottom: 0.8rem; }
+
+/* Tablets: keep the main buttons on one row. */
+@media (max-width: 1000px) {
+  #time { display: none; }
+  .top { gap: 0.35rem; padding: 0.6rem; }
+  .top button { padding: 0.35rem 0.5rem; }
+  .logo { font-size: 1.3rem; margin-right: 0; }
+}
 
 @media (max-width: 800px) {
   .actions { grid-template-columns: 1fr; gap: 0.5rem; }

@@ -127,7 +127,7 @@ function render() {
   $("#lanes").replaceChildren(
     ...Array.from({ length: lanes }, (_, i) => {
       const off = P.state.muted.includes(i);
-      return el("button", { type: "button", class: `lanehead${off ? " is-muted" : ""}`, "aria-pressed": String(off), "aria-label": `Track ${i + 1}: ${off ? "off" : "on"}`, onclick: () => P.toggleMute(i) }, el("strong", {}, String(i + 1)), el("span", {}, off ? "🔇" : "🔊"));
+      return el("button", { type: "button", class: `lanehead${off ? " is-muted" : ""}`, "aria-pressed": String(off), "aria-label": `Track ${i + 1}: ${off ? "off" : "on"}`, onclick: () => P.toggleMute(i) }, el("strong", {}, String(i + 1)), el("span", {}, off ? "🔇 off" : "🔊 on"));
     }),
   );
   const ruler = $("#ruler");
@@ -205,6 +205,7 @@ function renderTools() {
     }),
     tool("🗑️", "Delete", () => (P.remove(clip.id), say("Deleted. Press Undo to bring it back."))),
   ];
+  buttons.push(el("p", { class: "hint tools__help" }, "On the block: drag ⇄ left to play it backwards · drag ↕ up or down to change how high it is · drag the white tab to make it longer."));
   bar.replaceChildren(...buttons.filter(Boolean));
 }
 
@@ -655,7 +656,14 @@ P.onPlayState((playing) => {
 $("#undo").addEventListener("click", () => working("Undoing…", P.undo));
 $("#redo").addEventListener("click", () => working("Redoing…", P.redo));
 $("#new").addEventListener("click", () => {
-  if (!P.state.clips.length) return;
+  if (P.state.clips.length) $("#new-dialog").showModal();
+});
+$("#new-save").addEventListener("click", () => {
+  $("#new-dialog").close();
+  $("#export-dialog").showModal();
+});
+$("#new-yes").addEventListener("click", () => {
+  $("#new-dialog").close();
   P.newSong();
   say("Fresh song. Press Undo to get the old one back.");
 });
