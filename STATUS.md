@@ -26,7 +26,7 @@ Asked: "Fix the medium ones", then "fix it all, update STATUS.md and git with fu
 
 **Not checked:** a packaged Mac build, so the move out of an installed app has only been tested with stand-in folders.
 
-**For the owner:** a contact email for the privacy page; tick **Enforce HTTPS** in GitHub Pages settings; publish a new Mac build, then put a download link back.
+**For the owner:** a contact email for the privacy page; publish a new Mac build, then put a download link back.
 
 ## Kid studio design pass — 25 Dec 2026 (LIVE)
 A second look through a child's eyes. Changed: "Start over" is now "Rewind" (it sounded like erase); "New" asks first and offers to save; a line under the buttons explains the ⇄, ↕ and stretch handles; mute buttons say on/off; grown-up links are under "More"; the top bar fits one row on a tablet; bigger ▶ on touch screens.
