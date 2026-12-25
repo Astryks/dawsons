@@ -1,5 +1,8 @@
 # Status
 
+## Dependency alerts — 25 Dec 2026 (branch `fix/dependabot-alerts`)
+Fixes 17 of 18 Dependabot alerts, all in `apps/desktop`: vite 6.4.6 (brings a patched esbuild), source-map-js 1.3.0, rustls 0.23.49, cookie 0.18.4. Still open: **glib 0.18.5** (medium), used only by Tauri's Linux GTK stack, which requires 0.18; the released app is macOS only. Revisit when Tauri moves to gtk-rs 0.20 or later.
+
 ## Kid studio on iPad — 25 Dec 2026 (LIVE)
 Tested in the iPad Air simulator (Safari): tap to add, touch drag, stretch, reverse, pitch, play, make-a-song, mic-refused message. Fixed: dragging a sound also scrolled the list; handles too small for fingers; stuck hover outline; mic message mentioned a padlock Safari doesn't have; audio now wakes on the first tap. Still unchecked: real microphone, saving a file on iPad, a physical device, a child using it.
 
