@@ -3,6 +3,7 @@ mod commands;
 mod scene_graph;
 mod sidecar;
 mod state;
+mod work_files;
 
 use tauri::Manager;
 
@@ -17,8 +18,9 @@ pub fn run() {
         .setup(|app| {
             let state = app.state::<state::AppState>();
             state.init_audio();
-            state.init_sidecar(app.handle().clone());
             state.init_db(app.handle());
+            state.tidy_work_files(app.handle()); // before the sidecar can write there
+            state.init_sidecar(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

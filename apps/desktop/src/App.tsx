@@ -1564,7 +1564,7 @@ export default function App() {
           <h2>Instrument library</h2>
           <p className="debug-panel__hint">
             {soundfontReady === false
-              ? "SoundFont not downloaded yet — run ./scripts/download_soundfont.sh."
+              ? "Instrument sounds aren't installed yet, so instruments and voice-to-instrument won't play. Download the free file FluidR3_GM.sf2 from github.com/pianobooster/fluid-soundfont/releases. Then in Finder choose Go > Go to Folder, open ~/.cache, make a folder called dawsons with a folder called soundfonts inside it, put the file there, and reopen Dawsons."
               : "128 General MIDI instruments (piano, guitar, bass, strings, brass, synths, and more) from a single free SoundFont — click a note to preview."}
           </p>
           <div className="debug-panel__buttons">

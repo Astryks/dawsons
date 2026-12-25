@@ -25,6 +25,15 @@ from pathlib import Path
 VIDEO_EXTENSIONS = {".mp4", ".mov", ".m4v"}
 
 
+# A Mac app opened from Finder doesn't get the Terminal's PATH, so an ffmpeg
+# installed with Homebrew or MacPorts has to be looked for by location.
+FFMPEG_LOCATIONS = ("/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/opt/local/bin/ffmpeg")
+
+
+def find_ffmpeg() -> str | None:
+    return shutil.which("ffmpeg") or next((p for p in FFMPEG_LOCATIONS if shutil.which(p)), None)
+
+
 def is_video_container(path: Path) -> bool:
     return path.suffix.lower() in VIDEO_EXTENSIONS
 
@@ -32,16 +41,17 @@ def is_video_container(path: Path) -> bool:
 def extract_audio(input_path: Path, out_dir: Path) -> Path:
     """Extracts `input_path`'s audio track to a WAV file under `out_dir`
     via the system `ffmpeg` binary. Raises `RuntimeError` with a clear
-    message if `ffmpeg` isn't installed/on PATH or if extraction fails
+    message if `ffmpeg` isn't installed or if extraction fails
     (e.g. the container has no audio track) — callers should let this
     surface as a failed analysis job, not a crash.
     """
-    ffmpeg_bin = shutil.which("ffmpeg")
+    ffmpeg_bin = find_ffmpeg()
     if ffmpeg_bin is None:
         raise RuntimeError(
-            "ffmpeg not found on PATH — required to extract audio from a "
-            f"video file ({input_path.name}). Install ffmpeg (e.g. `brew "
-            "install ffmpeg`) and try again."
+            f"{input_path.name} is a video, and getting the sound out of it needs "
+            "ffmpeg, a free tool that isn't installed on this computer. Install it "
+            "from ffmpeg.org (or with Homebrew: brew install ffmpeg) and try again, "
+            "or save the sound as an MP3 or WAV and upload that instead."
         )
 
     out_dir.mkdir(parents=True, exist_ok=True)

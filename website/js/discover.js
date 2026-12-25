@@ -110,8 +110,7 @@ function renderSpotlights() {
       (s) => `
       <div class="spotlight-card">
         <div class="spotlight-embed">
-          <iframe src="https://www.youtube-nocookie.com/embed/${s.youtubeId}" title="${s.title} — ${s.artist}"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+          <button type="button" data-video="${s.youtubeId}" aria-label="Load the video from YouTube: ${s.title} — ${s.artist}">▶ Load video from YouTube</button>
         </div>
         <h3>${s.title} — ${s.artist}${s.explicit ? " 🅴" : ""}</h3>
         <p>${s.note}</p>
@@ -119,6 +118,18 @@ function renderSpotlights() {
       </div>`
     )
     .join("");
+  // Nothing is requested from YouTube until someone asks for the video.
+  el.querySelectorAll("button[data-video]").forEach((btn) => {
+    btn.onclick = () => {
+      const frame = document.createElement("iframe");
+      frame.src = `https://www.youtube-nocookie.com/embed/${btn.dataset.video}?autoplay=1`;
+      frame.title = btn.getAttribute("aria-label").replace("Load the video from YouTube: ", "");
+      frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+      frame.allowFullscreen = true;
+      btn.replaceWith(frame);
+      frame.focus();
+    };
+  });
   el.querySelectorAll("button[data-song]").forEach((btn) => {
     btn.onclick = () => {
       window.location.href = `classic.html?song=${encodeURIComponent(btn.dataset.song)}`;

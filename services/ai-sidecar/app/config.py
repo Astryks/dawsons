@@ -9,9 +9,9 @@ few knobs the sidecar itself needs.
 import os
 from pathlib import Path
 
-# Working directory shared with the Rust backend for a given project's
-# analysis jobs (input copies, Demucs output stems, etc). Passed by the
-# parent process; falls back to a local temp dir for standalone dev runs.
+# Where analysis jobs write (input copies, Demucs output stems, etc). The
+# desktop app passes a folder in its own data directory (src/work_files.rs);
+# the fallback next to the current directory is only for standalone dev runs.
 WORK_DIR = Path(os.environ.get("DAWSONS_WORK_DIR", Path.cwd() / ".dawsons-work"))
 
 SIDECAR_VERSION = "0.1.0"
