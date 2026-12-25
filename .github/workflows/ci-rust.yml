@@ -24,4 +24,5 @@ jobs:
           workspaces: apps/desktop/src-tauri
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo check --all-targets
+      # Clippy above already checks everything compiles. These guard the code that deletes files.
+      - run: cargo test work_files
