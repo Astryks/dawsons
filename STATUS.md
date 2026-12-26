@@ -1,5 +1,10 @@
 # Status
 
+## Last library warning fixed (desktop app), 26 Dec 2026
+- **Tauri 2.11 to 2.13** (and its dialog and shell plugins, on both the Rust and JavaScript sides). Its Linux part now uses glib 0.22, which clears the last open GitHub warning (`glib` 0.18.5, medium). The released app is macOS only, and `glib` is Linux only, so Mac users were never exposed.
+- Only the two lock files changed. `npm audit` finds 0.
+- **Before the next Mac release:** open the packaged app and try the file dialogs, playback and track separation. This is a large framework update and the app itself hasn't been opened with it.
+
 ## Any instrument, layers and "My songs" in the kid studio — 25 Dec 2026 (LIVE)
 Asked: "give option to add multiple layers add any instrument", "build it all".
 
@@ -52,7 +57,7 @@ A second look through a child's eyes. Changed: "Start over" is now "Rewind" (it 
 **Weak spots found then:** one song kept, too many buttons, Cut needing the red line (all three addressed in the entry above). Still open: nobody has watched a child use it, or sung into it with a real microphone.
 
 ## Dependency alerts — 25 Dec 2026 (merged, #24)
-Fixes 17 of 18 Dependabot alerts, all in `apps/desktop`: vite 6.4.6 (brings a patched esbuild), source-map-js 1.3.0, rustls 0.23.49, cookie 0.18.4. Still open: **glib 0.18.5** (medium), used only by Tauri's Linux GTK stack, which requires 0.18; the released app is macOS only. Revisit when Tauri moves to gtk-rs 0.20 or later.
+Fixes 17 of 18 Dependabot alerts, all in `apps/desktop`: vite 6.4.6 (brings a patched esbuild), source-map-js 1.3.0, rustls 0.23.49, cookie 0.18.4. Still open: **glib 0.18.5** (medium), used only by Tauri's Linux GTK stack, which requires 0.18; the released app is macOS only. Fixed 26 Dec 2026 with Tauri 2.13.
 
 ## Kid studio on iPad — 25 Dec 2026 (LIVE)
 Tested in the iPad Air simulator (Safari): tap to add, touch drag, stretch, reverse, pitch, play, make-a-song, mic-refused message. Fixed: dragging a sound also scrolled the list; handles too small for fingers; stuck hover outline; mic message mentioned a padlock Safari doesn't have; audio now wakes on the first tap. Still unchecked: real microphone, saving a file on iPad, a physical device, a child using it.
